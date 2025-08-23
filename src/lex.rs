@@ -15,6 +15,8 @@ enum Token {
     Star,
     Assign,
     Equal,
+    Negation,
+    Inequal,
     Unexpected(char),
 }
 
@@ -33,6 +35,7 @@ impl From<char> for Token {
             '/' => Token::Slash,
             '*' => Token::Star,
             '=' => Token::Assign,
+            '!' => Token::Negation,
             unexp_char => Token::Unexpected(unexp_char),
         }
     }
@@ -57,6 +60,8 @@ impl std::fmt::Display for Token {
                 Token::Star => "STAR * null",
                 Token::Assign => "EQUAL = null",
                 Token::Equal => "EQUAL_EQUAL == null",
+                Token::Negation => "BANG ! null",
+                Token::Inequal => "BANG_EQUAL != null",
                 Token::Unexpected(_) => "",
             }
         )
@@ -67,12 +72,13 @@ impl Token {
     fn combine(&self, ahead: &Self) -> Result<Token, String> {
         match *ahead {
             Token::Assign => Ok(Token::Equal),
+            Token::Negation => Ok(Token::Inequal),
             _ => Err(format!("Can not combine the token {} and {}", self, ahead)),
         }
     }
 
     fn can_lead(&self) -> bool {
-        matches!(*self, Token::Assign)
+        matches!(*self, Token::Assign | Token::Negation)
     }
 }
 
