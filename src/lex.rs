@@ -40,6 +40,8 @@ impl From<char> for Token {
             '*' => Token::Star,
             '=' => Token::Assign,
             '!' => Token::Negation,
+            '>' => Token::GreaterThan,
+            '<' => Token::LessThan,
             unexp_char => Token::Unexpected(unexp_char),
         }
     }
