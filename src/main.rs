@@ -43,7 +43,7 @@ fn main() {
                             '*' => lexing_result += "STAR * null\n",
                             unexp_char => {
                                 lexing_error += &format!(
-                                    "[line {}] Error: Unexpected character: {}",
+                                    "[line {}] Error: Unexpected character: {}\n",
                                     line_no + 1,
                                     unexp_char,
                                 );
