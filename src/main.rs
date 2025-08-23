@@ -24,6 +24,16 @@ fn main() {
 
             // Uncomment this block to pass the first stage
             if !file_contents.is_empty() {
+                for (line_no, line_content) in file_contents.lines().enumerate() {
+                    for c in line_content.chars() {
+                        match c {
+                            '$' | '#' => {
+                                println!("[line {line_no}] Error: Unexpected character: {c}")
+                            }
+                            _ => {}
+                        }
+                    }
+                }
                 for c in file_contents.chars() {
                     match c {
                         '(' => println!("LEFT_PAREN ( null"),
