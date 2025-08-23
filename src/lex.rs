@@ -25,6 +25,9 @@ enum Token {
     GreaterThanOrEqual,
     Comment,
     Unexpected(char),
+    Tab,
+    Whitespace,
+    Newline,
 }
 
 impl From<char> for Token {
@@ -45,6 +48,9 @@ impl From<char> for Token {
             '!' => Token::Negation,
             '>' => Token::GreaterThan,
             '<' => Token::LessThan,
+            '\t' => Token::Tab,
+            ' ' => Token::Whitespace,
+            '\n' | '\r' => Token::Newline,
             unexp_char => Token::Unexpected(unexp_char),
         }
     }
@@ -75,7 +81,11 @@ impl std::fmt::Display for Token {
                 Token::GreaterThan => "GREATER > null",
                 Token::LessThanOrEqual => "LESS_EQUAL <= null",
                 Token::GreaterThanOrEqual => "GREATER_EQUAL >= null",
-                Token::Comment | Token::Unexpected(_) => "",
+                Token::Comment
+                | Token::Unexpected(_)
+                | Token::Tab
+                | Token::Whitespace
+                | Token::Newline => "",
             }
         )
     }
@@ -129,6 +139,7 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                         io::stderr().flush().unwrap();
                         exit_code = 65;
                     }
+                    Token::Whitespace | Token::Newline | Token::Tab => {}
                     rest => {
                         if let Status::Await(ahead) = &status {
                             if let Ok(combined_token) = rest.combine(ahead) {
