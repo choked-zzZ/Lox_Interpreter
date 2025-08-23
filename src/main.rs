@@ -1,7 +1,6 @@
 use std::env;
 use std::fs;
 use std::io::{self, Write};
-use std::process::ExitCode;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -33,8 +32,8 @@ fn main() {
                         match c {
                             '(' => lexing_result += "LEFT_PAREN ( null\n",
                             ')' => lexing_result += "RIGHT_PAREN ) null\n",
-                            '{' => lexing_result += "LEFT_BRACE {{ null\n",
-                            '}' => lexing_result += "RIGHT_BRACE }} null\n",
+                            '{' => lexing_result += "LEFT_BRACE { null\n",
+                            '}' => lexing_result += "RIGHT_BRACE } null\n",
                             ',' => lexing_result += "COMMA , null\n",
                             '.' => lexing_result += "DOT . null\n",
                             '-' => lexing_result += "MINUS - null\n",
@@ -43,8 +42,10 @@ fn main() {
                             '/' => lexing_result += "SLASH / null\n",
                             '*' => lexing_result += "STAR * null\n",
                             unexp_char => {
-                                lexing_error +=
-                                    "[Line {line_no} Error: Unexpected character: {unexp_char}]\n";
+                                lexing_error += &format!(
+                                    "[Line {} Error: Unexpected character: {}]",
+                                    line_no, unexp_char,
+                                );
                                 exit_code = 65;
                             }
                         }
