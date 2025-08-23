@@ -21,6 +21,7 @@ enum Token {
     LessThanOrEqual,
     GreaterThan,
     GreaterThanOrEqual,
+    Comment,
     Unexpected(char),
 }
 
@@ -72,7 +73,7 @@ impl std::fmt::Display for Token {
                 Token::GreaterThan => "GREATER > null",
                 Token::LessThanOrEqual => "LESS_EQUAL <= null",
                 Token::GreaterThanOrEqual => "GREATER_EQUAL >= null",
-                Token::Unexpected(_) => "",
+                Token::Comment | Token::Unexpected(_) => "",
             }
         )
     }
@@ -80,11 +81,12 @@ impl std::fmt::Display for Token {
 
 impl Token {
     fn combine(&self, ahead: &Self) -> Result<Token, String> {
-        match *ahead {
-            Token::Assign => Ok(Token::Equal),
-            Token::Negation => Ok(Token::Inequal),
-            Token::GreaterThan => Ok(Token::GreaterThanOrEqual),
-            Token::LessThan => Ok(Token::LessThanOrEqual),
+        match (self, ahead) {
+            (Token::Assign, Token::Assign) => Ok(Token::Equal),
+            (Token::Assign, Token::Negation) => Ok(Token::Inequal),
+            (Token::Assign, Token::GreaterThan) => Ok(Token::GreaterThanOrEqual),
+            (Token::Assign, Token::LessThan) => Ok(Token::LessThanOrEqual),
+            (Token::Slash, Token::Slash) => Ok(Token::Comment),
             _ => Err(format!("Can not combine the token {} and {}", self, ahead)),
         }
     }
@@ -92,7 +94,7 @@ impl Token {
     fn can_lead(&self) -> bool {
         matches!(
             *self,
-            Token::Assign | Token::Negation | Token::LessThan | Token::GreaterThan
+            Token::Assign | Token::Negation | Token::LessThan | Token::GreaterThan | Token::Slash
         )
     }
 }
@@ -123,8 +125,12 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                     }
                     rest => {
                         if let Status::Await(ahead) = &status {
-                            if rest == Token::Assign {
-                                lexing_result += &format!("{}\n", rest.combine(ahead).unwrap());
+                            if let Ok(combined_token) = rest.combine(ahead) {
+                                if combined_token == Token::Comment {
+                                    status = Status::Normal;
+                                    break;
+                                }
+                                lexing_result += &format!("{}\n", combined_token);
                                 status = Status::Normal;
                                 continue;
                             } else {
