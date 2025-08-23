@@ -108,24 +108,26 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                         exit_code = 65;
                     }
                     rest => {
-                        status = match status {
-                            Status::Await(ahead) => {
-                                if rest == Token::Assign {
-                                    lexing_result +=
-                                        &format!("{}\n", rest.combine(&ahead).unwrap());
-                                } else {
-                                    lexing_result += &format!("{ahead}\n");
-                                    lexing_result += &format!("{rest}\n");
-                                }
-                                Status::Normal
-                            }
-                            Status::Normal => {
-                                if rest.can_lead() {
+                        if let Status::Await(ahead) = &status {
+                            if rest == Token::Assign {
+                                lexing_result += &format!("{}\n", rest.combine(ahead).unwrap());
+                                status = Status::Normal;
+                                continue;
+                            } else {
+                                lexing_result += &format!("{}\n", ahead);
+                                status = if rest.can_lead() {
                                     Status::Await(rest)
                                 } else {
-                                    lexing_result += &format!("{rest}\n");
+                                    lexing_result += &format!("{}\n", rest);
                                     Status::Normal
                                 }
+                            }
+                        } else {
+                            status = if rest.can_lead() {
+                                Status::Await(rest)
+                            } else {
+                                lexing_result += &format!("{}\n", rest);
+                                Status::Normal
                             }
                         }
                     }
