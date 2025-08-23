@@ -26,6 +26,7 @@ fn main() {
 
             // Uncomment this block to pass the first stage
             let mut lexing_result = String::new();
+            let mut lexing_error = String::new();
             if !file_contents.is_empty() {
                 for (line_no, line_content) in file_contents.lines().enumerate() {
                     for c in line_content.chars() {
@@ -42,11 +43,8 @@ fn main() {
                             '/' => lexing_result += "SLASH / null\n",
                             '*' => lexing_result += "STAR * null\n",
                             unexp_char => {
-                                writeln!(
-                                    io::stderr(),
-                                    "[Line {line_no} Error: Unexpected character: {unexp_char}]"
-                                )
-                                .unwrap();
+                                lexing_error +=
+                                    "[Line {line_no} Error: Unexpected character: {unexp_char}]\n";
                                 exit_code = 65;
                             }
                         }
@@ -54,6 +52,10 @@ fn main() {
                 }
             }
             lexing_result += "EOF  null";
+            let handle = std::thread::spawn(move || {
+                eprintln!("{lexing_error}");
+            });
+            handle.join().unwrap();
             println!("{lexing_result}");
         }
         _ => {
