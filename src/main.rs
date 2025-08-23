@@ -24,8 +24,6 @@ fn main() {
 
             // Uncomment this block to pass the first stage
             if !file_contents.is_empty() {
-                panic!("Scanner not implemented");
-            } else {
                 for c in file_contents.chars() {
                     match c {
                         '(' => println!("LEFT_PAREN ( null)"),
