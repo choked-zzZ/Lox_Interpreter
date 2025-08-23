@@ -1,7 +1,5 @@
 use std::io::{self, Write};
 
-use crate::lex;
-
 #[derive(PartialEq, Eq)]
 enum Token {
     LParen,
@@ -24,10 +22,11 @@ enum Token {
     GreaterThan,
     GreaterThanOrEqual,
     Comment,
-    Unexpected(char),
     Tab,
     Whitespace,
     Newline,
+    Quote,
+    Unexpected(char),
 }
 
 impl From<char> for Token {
@@ -51,6 +50,7 @@ impl From<char> for Token {
             '\t' => Token::Tab,
             ' ' => Token::Whitespace,
             '\n' | '\r' => Token::Newline,
+            '\"' => Token::Quote,
             unexp_char => Token::Unexpected(unexp_char),
         }
     }
@@ -85,7 +85,8 @@ impl std::fmt::Display for Token {
                 | Token::Unexpected(_)
                 | Token::Tab
                 | Token::Whitespace
-                | Token::Newline => "",
+                | Token::Newline
+                | Token::Quote => "",
             }
         )
     }
@@ -114,6 +115,7 @@ impl Token {
 #[derive(PartialEq, Eq)]
 enum Status {
     Await(Token),
+    StringLiteral(usize, String),
     Normal,
 }
 
@@ -124,34 +126,63 @@ pub fn tokenizer(file_contents: &str) -> i32 {
     let mut status = Status::Normal;
     if !file_contents.is_empty() {
         for (line_no, line_content) in file_contents.lines().enumerate() {
-            for token in line_content.chars().map(Token::from) {
-                match token {
-                    Token::Unexpected(unexp_char) => {
-                        if let Status::Await(ahead) = &status {
-                            lexing_result += &format!("{}\n", ahead);
+            for chr in line_content.chars() {
+                match &mut status {
+                    Status::StringLiteral(_, s) => {
+                        if chr != '\"' {
+                            s.push(chr);
+                        } else {
+                            lexing_result += &format!("STRING \"{}\" {}\n", s, s);
                             status = Status::Normal;
                         }
-                        eprintln!(
-                            "[line {}] Error: Unexpected character: {}",
-                            line_no + 1,
-                            unexp_char
-                        );
-                        io::stderr().flush().unwrap();
-                        exit_code = 65;
                     }
-                    Token::Whitespace | Token::Newline | Token::Tab => {}
-                    rest => {
-                        if let Status::Await(ahead) = &status {
-                            if let Ok(combined_token) = rest.combine(ahead) {
-                                if combined_token == Token::Comment {
-                                    status = Status::Normal;
-                                    break;
-                                }
-                                lexing_result += &format!("{}\n", combined_token);
-                                status = Status::Normal;
-                                continue;
-                            } else {
+                    _ => match Token::from(chr) {
+                        Token::Unexpected(unexp_char) => {
+                            if let Status::Await(ahead) = &status {
                                 lexing_result += &format!("{}\n", ahead);
+                                status = Status::Normal;
+                            }
+                            eprintln!(
+                                "[line {}] Error: Unexpected character: {}",
+                                line_no + 1,
+                                unexp_char
+                            );
+                            io::stderr().flush().unwrap();
+                            exit_code = 65;
+                        }
+                        Token::Whitespace | Token::Newline | Token::Tab => {}
+                        Token::Quote => {
+                            status = match status {
+                                Status::Await(ahead) => {
+                                    lexing_result += &format!("{}\n", ahead);
+                                    Status::StringLiteral(line_no, String::new())
+                                }
+                                Status::StringLiteral(_, _) => {
+                                    unreachable!()
+                                }
+                                Status::Normal => Status::StringLiteral(line_no, String::new()),
+                            }
+                        }
+                        rest => {
+                            if let Status::Await(ahead) = &status {
+                                if let Ok(combined_token) = rest.combine(ahead) {
+                                    if combined_token == Token::Comment {
+                                        status = Status::Normal;
+                                        break;
+                                    }
+                                    lexing_result += &format!("{}\n", combined_token);
+                                    status = Status::Normal;
+                                    continue;
+                                } else {
+                                    lexing_result += &format!("{}\n", ahead);
+                                    status = if rest.can_lead() {
+                                        Status::Await(rest)
+                                    } else {
+                                        lexing_result += &format!("{}\n", rest);
+                                        Status::Normal
+                                    }
+                                }
+                            } else {
                                 status = if rest.can_lead() {
                                     Status::Await(rest)
                                 } else {
@@ -159,22 +190,20 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                                     Status::Normal
                                 }
                             }
-                        } else {
-                            status = if rest.can_lead() {
-                                Status::Await(rest)
-                            } else {
-                                lexing_result += &format!("{}\n", rest);
-                                Status::Normal
-                            }
                         }
-                    }
+                    },
                 }
             }
         }
     }
 
-    if let Status::Await(ahead) = status {
-        lexing_result += &format!("{ahead}\n");
+    match status {
+        Status::StringLiteral(line_no, _) => {
+            eprintln!("[line {}] Error: Unterminated string.", line_no + 1);
+            exit_code = 65;
+        }
+        Status::Await(ahead) => lexing_result += &format!("{ahead}\n"),
+        Status::Normal => {}
     }
 
     lexing_result += "EOF  null";
