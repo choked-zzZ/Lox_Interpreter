@@ -28,25 +28,25 @@ fn main() {
                 for (line_no, line_content) in file_contents.lines().enumerate() {
                     for c in line_content.chars() {
                         match c {
-                            '(' => lexing_result += "LEFT_PAREN ( null",
-                            ')' => lexing_result += "RIGHT_PAREN ) null",
-                            '{' => lexing_result += "LEFT_BRACE {{ null",
-                            '}' => lexing_result += "RIGHT_BRACE }} null",
-                            ',' => lexing_result += "COMMA , null",
-                            '.' => lexing_result += "DOT . null",
-                            '-' => lexing_result += "MINUS - null",
-                            '+' => lexing_result += "PLUS + null",
-                            ';' => lexing_result += "SEMICOLON ; null",
-                            '/' => lexing_result += "SLASH / null",
-                            '*' => lexing_result += "STAR * null",
-                            unexp_char => println!(
+                            '(' => lexing_result += "LEFT_PAREN ( null\n",
+                            ')' => lexing_result += "RIGHT_PAREN ) null\n",
+                            '{' => lexing_result += "LEFT_BRACE {{ null\n",
+                            '}' => lexing_result += "RIGHT_BRACE }} null\n",
+                            ',' => lexing_result += "COMMA , null\n",
+                            '.' => lexing_result += "DOT . null\n",
+                            '-' => lexing_result += "MINUS - null\n",
+                            '+' => lexing_result += "PLUS + null\n",
+                            ';' => lexing_result += "SEMICOLON ; null\n",
+                            '/' => lexing_result += "SLASH / null\n",
+                            '*' => lexing_result += "STAR * null\n",
+                            unexp_char => eprintln!(
                                 "[Line {line_no} Error: Unexpected character: {unexp_char}]"
                             ),
                         }
                     }
                 }
             }
-            lexing_result += "EOF  null";
+            lexing_result += "EOF  null\n";
             println!("{lexing_result}");
         }
         _ => {
