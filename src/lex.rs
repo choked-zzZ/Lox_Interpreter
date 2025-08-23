@@ -1,5 +1,7 @@
 use std::io::{self, Write};
 
+use crate::lex;
+
 #[derive(PartialEq, Eq)]
 enum Token {
     LParen,
@@ -115,6 +117,10 @@ pub fn tokenizer(file_contents: &str) -> i32 {
             for token in line_content.chars().map(Token::from) {
                 match token {
                     Token::Unexpected(unexp_char) => {
+                        if let Status::Await(ahead) = &status {
+                            lexing_result += &format!("{}\n", ahead);
+                            status = Status::Normal;
+                        }
                         eprintln!(
                             "[line {}] Error: Unexpected character: {}",
                             line_no + 1,
