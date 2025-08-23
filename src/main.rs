@@ -1,6 +1,7 @@
 use std::env;
 use std::fs;
 use std::io::{self, Write};
+use std::process::ExitCode;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -11,6 +12,7 @@ fn main() {
 
     let command = &args[1];
     let filename = &args[2];
+    let mut exit_code = 0i32;
 
     match command.as_str() {
         "tokenize" => {
@@ -39,9 +41,12 @@ fn main() {
                             ';' => lexing_result += "SEMICOLON ; null\n",
                             '/' => lexing_result += "SLASH / null\n",
                             '*' => lexing_result += "STAR * null\n",
-                            unexp_char => eprintln!(
-                                "[Line {line_no} Error: Unexpected character: {unexp_char}]"
-                            ),
+                            unexp_char => {
+                                eprintln!(
+                                    "[Line {line_no} Error: Unexpected character: {unexp_char}]"
+                                );
+                                exit_code = 65;
+                            }
                         }
                     }
                 }
@@ -54,4 +59,6 @@ fn main() {
             return;
         }
     }
+
+    std::process::exit(exit_code)
 }
