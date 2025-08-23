@@ -17,6 +17,10 @@ enum Token {
     Equal,
     Negation,
     Inequal,
+    LessThan,
+    LessThanOrEqual,
+    GreaterThan,
+    GreaterThanOrEqual,
     Unexpected(char),
 }
 
@@ -62,6 +66,10 @@ impl std::fmt::Display for Token {
                 Token::Equal => "EQUAL_EQUAL == null",
                 Token::Negation => "BANG ! null",
                 Token::Inequal => "BANG_EQUAL != null",
+                Token::LessThan => "LESS < null",
+                Token::GreaterThan => "GREATER > null",
+                Token::LessThanOrEqual => "LESS_EQUAL <= null",
+                Token::GreaterThanOrEqual => "GREATER_EQUAL >= null",
                 Token::Unexpected(_) => "",
             }
         )
@@ -73,12 +81,17 @@ impl Token {
         match *ahead {
             Token::Assign => Ok(Token::Equal),
             Token::Negation => Ok(Token::Inequal),
+            Token::GreaterThan => Ok(Token::GreaterThanOrEqual),
+            Token::LessThan => Ok(Token::LessThanOrEqual),
             _ => Err(format!("Can not combine the token {} and {}", self, ahead)),
         }
     }
 
     fn can_lead(&self) -> bool {
-        matches!(*self, Token::Assign | Token::Negation)
+        matches!(
+            *self,
+            Token::Assign | Token::Negation | Token::LessThan | Token::GreaterThan
+        )
     }
 }
 
@@ -98,7 +111,6 @@ pub fn tokenizer(file_contents: &str) -> i32 {
             for token in line_content.chars().map(Token::from) {
                 match token {
                     Token::Unexpected(unexp_char) => {
-                        // lexing_error +=
                         eprintln!(
                             "[line {}] Error: Unexpected character: {}",
                             line_no + 1,
@@ -140,36 +152,7 @@ pub fn tokenizer(file_contents: &str) -> i32 {
         lexing_result += &format!("{ahead}\n");
     }
 
-    // if !file_contents.is_empty() {
-    //     for (line_no, line_content) in file_contents.lines().enumerate() {
-    //         for c in line_content.chars() {
-    //             match c {
-    //                 '(' => lexing_result += "LEFT_PAREN ( null\n",
-    //                 ')' => lexing_result += "RIGHT_PAREN ) null\n",
-    //                 '{' => lexing_result += "LEFT_BRACE { null\n",
-    //                 '}' => lexing_result += "RIGHT_BRACE } null\n",
-    //                 ',' => lexing_result += "COMMA , null\n",
-    //                 '.' => lexing_result += "DOT . null\n",
-    //                 '-' => lexing_result += "MINUS - null\n",
-    //                 '+' => lexing_result += "PLUS + null\n",
-    //                 ';' => lexing_result += "SEMICOLON ; null\n",
-    //                 '/' => lexing_result += "SLASH / null\n",
-    //                 '*' => lexing_result += "STAR * null\n",
-    //                 unexp_char => {
-    //                     lexing_error += &format!(
-    //                         "[line {}] Error: Unexpected character: {}\n",
-    //                         line_no + 1,
-    //                         unexp_char,
-    //                     );
-    //                     exit_code = 65;
-    //                 }
-    //             }
-    //         }
-    //     }
-    // }
     lexing_result += "EOF  null";
-    // eprintln!("{lexing_error}");
-    // io::stderr().flush().unwrap();
     println!("{lexing_result}");
 
     exit_code
