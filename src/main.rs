@@ -42,9 +42,11 @@ fn main() {
                             '/' => lexing_result += "SLASH / null\n",
                             '*' => lexing_result += "STAR * null\n",
                             unexp_char => {
-                                println!(
+                                writeln!(
+                                    io::stderr(),
                                     "[Line {line_no} Error: Unexpected character: {unexp_char}]"
-                                );
+                                )
+                                .unwrap();
                                 exit_code = 65;
                             }
                         }
