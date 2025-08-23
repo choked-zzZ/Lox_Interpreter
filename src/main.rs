@@ -23,35 +23,31 @@ fn main() {
             });
 
             // Uncomment this block to pass the first stage
+            let mut lexing_result = String::new();
             if !file_contents.is_empty() {
                 for (line_no, line_content) in file_contents.lines().enumerate() {
                     for c in line_content.chars() {
                         match c {
-                            '$' | '#' => {
-                                println!("[line {line_no}] Error: Unexpected character: {c}")
-                            }
-                            _ => {}
+                            '(' => lexing_result += "LEFT_PAREN ( null",
+                            ')' => lexing_result += "RIGHT_PAREN ) null",
+                            '{' => lexing_result += "LEFT_BRACE {{ null",
+                            '}' => lexing_result += "RIGHT_BRACE }} null",
+                            ',' => lexing_result += "COMMA , null",
+                            '.' => lexing_result += "DOT . null",
+                            '-' => lexing_result += "MINUS - null",
+                            '+' => lexing_result += "PLUS + null",
+                            ';' => lexing_result += "SEMICOLON ; null",
+                            '/' => lexing_result += "SLASH / null",
+                            '*' => lexing_result += "STAR * null",
+                            unexp_char => println!(
+                                "[Line {line_no} Error: Unexpected character: {unexp_char}]"
+                            ),
                         }
                     }
                 }
-                for c in file_contents.chars() {
-                    match c {
-                        '(' => println!("LEFT_PAREN ( null"),
-                        ')' => println!("RIGHT_PAREN ) null"),
-                        '{' => println!("LEFT_BRACE {{ null"),
-                        '}' => println!("RIGHT_BRACE }} null"),
-                        ',' => println!("COMMA , null"),
-                        '.' => println!("DOT . null"),
-                        '-' => println!("MINUS - null"),
-                        '+' => println!("PLUS + null"),
-                        ';' => println!("SEMICOLON ; null"),
-                        '/' => println!("SLASH / null"),
-                        '*' => println!("STAR * null"),
-                        _ => {}
-                    }
-                }
             }
-            println!("EOF  null"); // Placeholder, replace this line when implementing the scanner
+            lexing_result += "EOF  null";
+            println!("{lexing_result}");
         }
         _ => {
             writeln!(io::stderr(), "Unknown command: {}", command).unwrap();
