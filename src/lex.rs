@@ -84,7 +84,7 @@ enum Status {
 
 pub fn tokenizer(file_contents: &str) -> i32 {
     let mut lexing_result = String::new();
-    let mut lexing_error = String::new();
+    // let mut lexing_error = String::new();
     let mut exit_code = 0i32;
     let mut status = Status::Normal;
     if !file_contents.is_empty() {
@@ -92,18 +92,24 @@ pub fn tokenizer(file_contents: &str) -> i32 {
             for token in line_content.chars().map(Token::from) {
                 match token {
                     Token::Unexpected(unexp_char) => {
-                        lexing_error +=
-                            &format!("[line {line_no}] Error: Unexpected character {unexp_char}\n");
+                        // lexing_error +=
+                        eprintln!(
+                            "[line {}] Error: Unexpected character: {}",
+                            line_no + 1,
+                            unexp_char
+                        );
+                        io::stderr().flush().unwrap();
                         exit_code = 65;
                     }
                     rest => {
                         status = match status {
                             Status::Await(ahead) => {
                                 if rest == Token::Assign {
-                                    lexing_result += &format!("{}", rest.combine(&ahead).unwrap());
+                                    lexing_result +=
+                                        &format!("{}\n", rest.combine(&ahead).unwrap());
                                 } else {
-                                    lexing_result += &format!("{ahead}");
-                                    lexing_result += &format!("{rest}");
+                                    lexing_result += &format!("{ahead}\n");
+                                    lexing_result += &format!("{rest}\n");
                                 }
                                 Status::Normal
                             }
@@ -111,7 +117,7 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                                 if rest.can_lead() {
                                     Status::Await(rest)
                                 } else {
-                                    lexing_result += &format!("{rest}");
+                                    lexing_result += &format!("{rest}\n");
                                     Status::Normal
                                 }
                             }
@@ -120,6 +126,10 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                 }
             }
         }
+    }
+
+    if let Status::Await(ahead) = status {
+        lexing_result += &format!("{ahead}\n");
     }
 
     // if !file_contents.is_empty() {
@@ -150,8 +160,8 @@ pub fn tokenizer(file_contents: &str) -> i32 {
     //     }
     // }
     lexing_result += "EOF  null";
-    eprintln!("{lexing_error}");
-    io::stdout().flush().unwrap();
+    // eprintln!("{lexing_error}");
+    // io::stderr().flush().unwrap();
     println!("{lexing_result}");
 
     exit_code
