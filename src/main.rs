@@ -31,8 +31,8 @@ fn main() {
                         _ => {}
                     }
                 }
-                println!("EOF  null"); // Placeholder, replace this line when implementing the scanner
             }
+            println!("EOF  null"); // Placeholder, replace this line when implementing the scanner
         }
         _ => {
             writeln!(io::stderr(), "Unknown command: {}", command).unwrap();
