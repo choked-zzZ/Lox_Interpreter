@@ -1,0 +1,158 @@
+use std::io::{self, Write};
+
+#[derive(PartialEq, Eq)]
+enum Token {
+    LParen,
+    RParen,
+    LBrace,
+    RBrace,
+    Comma,
+    Dot,
+    Minus,
+    Plus,
+    Semicolon,
+    Slash,
+    Star,
+    Assign,
+    Equal,
+    Unexpected(char),
+}
+
+impl From<char> for Token {
+    fn from(value: char) -> Self {
+        match value {
+            '(' => Token::LParen,
+            ')' => Token::RParen,
+            '{' => Token::LBrace,
+            '}' => Token::RBrace,
+            ',' => Token::Comma,
+            '.' => Token::Dot,
+            '-' => Token::Minus,
+            '+' => Token::Plus,
+            ';' => Token::Semicolon,
+            '/' => Token::Slash,
+            '*' => Token::Star,
+            '=' => Token::Assign,
+            unexp_char => Token::Unexpected(unexp_char),
+        }
+    }
+}
+
+impl std::fmt::Display for Token {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}",
+            match &self {
+                Token::LParen => "LEFT_PAREN ( null",
+                Token::RParen => "RIGHT_PAREN ) null",
+                Token::LBrace => "LEFT_BRACE { null",
+                Token::RBrace => "RIGHT_BRACE } null",
+                Token::Comma => "COMMA , null",
+                Token::Dot => "DOT . null",
+                Token::Minus => "MINUS - null",
+                Token::Plus => "PLUS + null",
+                Token::Semicolon => "SEMICOLON ; null",
+                Token::Slash => "SLASH / null",
+                Token::Star => "STAR * null",
+                Token::Assign => "EQUAL = null",
+                Token::Equal => "EQUAL_EQUAL == null",
+                Token::Unexpected(_) => "",
+            }
+        )
+    }
+}
+
+impl Token {
+    fn combine(&self, ahead: &Self) -> Result<Token, String> {
+        match *ahead {
+            Token::Assign => Ok(Token::Equal),
+            _ => Err(format!("Can not combine the token {} and {}", self, ahead)),
+        }
+    }
+
+    fn can_lead(&self) -> bool {
+        matches!(*self, Token::Assign)
+    }
+}
+
+#[derive(PartialEq, Eq)]
+enum Status {
+    Await(Token),
+    Normal,
+}
+
+pub fn tokenizer(file_contents: &str) -> i32 {
+    let mut lexing_result = String::new();
+    let mut lexing_error = String::new();
+    let mut exit_code = 0i32;
+    let mut status = Status::Normal;
+    if !file_contents.is_empty() {
+        for (line_no, line_content) in file_contents.lines().enumerate() {
+            for token in line_content.chars().map(Token::from) {
+                match token {
+                    Token::Unexpected(unexp_char) => {
+                        lexing_error +=
+                            &format!("[line {line_no}] Error: Unexpected character {unexp_char}\n");
+                        exit_code = 65;
+                    }
+                    rest => {
+                        status = match status {
+                            Status::Await(ahead) => {
+                                if rest == Token::Assign {
+                                    lexing_result += &format!("{}", rest.combine(&ahead).unwrap());
+                                } else {
+                                    lexing_result += &format!("{ahead}");
+                                    lexing_result += &format!("{rest}");
+                                }
+                                Status::Normal
+                            }
+                            Status::Normal => {
+                                if rest.can_lead() {
+                                    Status::Await(rest)
+                                } else {
+                                    lexing_result += &format!("{rest}");
+                                    Status::Normal
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // if !file_contents.is_empty() {
+    //     for (line_no, line_content) in file_contents.lines().enumerate() {
+    //         for c in line_content.chars() {
+    //             match c {
+    //                 '(' => lexing_result += "LEFT_PAREN ( null\n",
+    //                 ')' => lexing_result += "RIGHT_PAREN ) null\n",
+    //                 '{' => lexing_result += "LEFT_BRACE { null\n",
+    //                 '}' => lexing_result += "RIGHT_BRACE } null\n",
+    //                 ',' => lexing_result += "COMMA , null\n",
+    //                 '.' => lexing_result += "DOT . null\n",
+    //                 '-' => lexing_result += "MINUS - null\n",
+    //                 '+' => lexing_result += "PLUS + null\n",
+    //                 ';' => lexing_result += "SEMICOLON ; null\n",
+    //                 '/' => lexing_result += "SLASH / null\n",
+    //                 '*' => lexing_result += "STAR * null\n",
+    //                 unexp_char => {
+    //                     lexing_error += &format!(
+    //                         "[line {}] Error: Unexpected character: {}\n",
+    //                         line_no + 1,
+    //                         unexp_char,
+    //                     );
+    //                     exit_code = 65;
+    //                 }
+    //             }
+    //         }
+    //     }
+    // }
+    lexing_result += "EOF  null";
+    eprintln!("{lexing_error}");
+    io::stdout().flush().unwrap();
+    println!("{lexing_result}");
+
+    exit_code
+}
