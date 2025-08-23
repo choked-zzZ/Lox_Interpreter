@@ -53,10 +53,8 @@ fn main() {
                 }
             }
             lexing_result += "EOF  null";
-            let handle = std::thread::spawn(move || {
-                eprintln!("{lexing_error}");
-            });
-            handle.join().unwrap();
+            eprintln!("{lexing_error}");
+            io::stderr().flush().unwrap();
             println!("{lexing_result}");
         }
         _ => {
