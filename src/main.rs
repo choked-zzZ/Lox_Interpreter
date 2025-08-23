@@ -55,7 +55,7 @@ fn main() {
             }
             lexing_result += "EOF  null";
             eprintln!("{lexing_error}");
-            io::stderr().flush().unwrap();
+            io::stdout().flush().unwrap();
             println!("{lexing_result}");
         }
         _ => {
