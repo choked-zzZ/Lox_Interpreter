@@ -44,7 +44,8 @@ fn main() {
                             unexp_char => {
                                 lexing_error += &format!(
                                     "[line {}] Error: Unexpected character: {}",
-                                    line_no, unexp_char,
+                                    line_no + 1,
+                                    unexp_char,
                                 );
                                 exit_code = 65;
                             }
