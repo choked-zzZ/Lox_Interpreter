@@ -3,7 +3,7 @@ use std::{
     io::{self, Write},
 };
 
-#[derive(PartialEq, Eq, Clone, Copy)]
+#[derive(PartialEq, Eq, Clone, Copy, Debug)]
 enum Token {
     LParen,
     RParen,
@@ -30,6 +30,9 @@ enum Token {
     Newline,
     Quote,
     Number,
+    SmallLetter,
+    CapitalLetter,
+    Underscore,
     Unexpected(char),
 }
 
@@ -56,6 +59,9 @@ impl From<char> for Token {
             '\n' | '\r' => Token::Newline,
             '\"' => Token::Quote,
             '0'..='9' => Token::Number,
+            'a'..='z' => Token::SmallLetter,
+            'A'..='Z' => Token::CapitalLetter,
+            '_' => Token::Underscore,
             unexp_char => Token::Unexpected(unexp_char),
         }
     }
@@ -92,7 +98,10 @@ impl std::fmt::Display for Token {
                 | Token::Whitespace
                 | Token::Newline
                 | Token::Quote
-                | Token::Number => "",
+                | Token::Number
+                | Token::SmallLetter
+                | Token::CapitalLetter
+                | Token::Underscore => "",
             }
         )
     }
@@ -119,6 +128,7 @@ impl Token {
     }
 }
 
+#[derive(Debug)]
 struct LexingStatus {
     line_no: usize,
     kind: LexingStatusKind,
@@ -139,11 +149,12 @@ impl LexingStatus {
     }
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Debug)]
 enum LexingStatusKind {
     Await(Token),
     StringLiteral(usize, String),
     NumberLiteral(String, bool),
+    IdentifierLiteral(String),
     Normal,
 }
 
@@ -187,12 +198,23 @@ fn string_parser(s: &String) -> String {
     format!("STRING \"{}\" {}\n", s, s)
 }
 
+fn identifier_parser(s: &String) -> String {
+    format!("IDENTIFIER {} null\n", s)
+}
+
 fn single_token_helper(
     token: &Token,
     lexing_status: &LexingStatus,
     exit_code: &mut i32,
     lexing_result: &mut String,
 ) {
+    match lexing_status.kind {
+        LexingStatusKind::Await(_)
+        | LexingStatusKind::IdentifierLiteral(_)
+        | LexingStatusKind::StringLiteral(_, _)
+        | LexingStatusKind::NumberLiteral(_, _) => return,
+        _ => {}
+    }
     match token {
         Token::Unexpected(unexp_char) => {
             if let LexingStatusKind::Await(ahead) = &lexing_status.kind {
@@ -205,7 +227,14 @@ fn single_token_helper(
             io::stderr().flush().unwrap();
             *exit_code = 65;
         }
-        Token::Whitespace | Token::Newline | Token::Tab => {}
+        Token::Whitespace
+        | Token::Newline
+        | Token::Tab
+        | Token::Underscore
+        | Token::SmallLetter
+        | Token::CapitalLetter
+        | Token::Quote
+        | Token::Number => {}
         rest => {
             *lexing_result += &format!("{}\n", rest);
         }
@@ -253,32 +282,35 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                                 Token::Quote => {
                                     lexing_status.kind =
                                         LexingStatusKind::StringLiteral(line_no, String::new());
-                                    continue;
                                 }
                                 Token::Number => {
-                                    unreachable!();
+                                    unreachable!()
+                                }
+                                Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
+                                    lexing_status.kind =
+                                        LexingStatusKind::IdentifierLiteral(String::from(chr));
                                 }
                                 rest => {
                                     if rest.can_lead() {
                                         lexing_status.kind = LexingStatusKind::Await(rest);
-                                        continue;
+                                    } else {
+                                        lexing_status.kind = LexingStatusKind::Normal;
                                     }
-                                    lexing_status.kind = LexingStatusKind::Normal;
                                 }
                             }
                         }
                     },
                     LexingStatusKind::Await(ahead) => {
-                        if let Ok(combined_token) = token.combine(ahead) {
+                        let ahead = *ahead;
+                        lexing_status.kind = LexingStatusKind::Normal;
+                        if let Ok(combined_token) = token.combine(&ahead) {
                             token = combined_token;
                             if token == Token::Comment {
-                                lexing_status.kind = LexingStatusKind::Normal;
                                 break;
                             }
-                            lexing_status.kind = LexingStatusKind::Normal;
                         } else {
                             single_token_helper(
-                                &ahead.clone(),
+                                &ahead,
                                 &lexing_status,
                                 &mut exit_code,
                                 &mut lexing_result,
@@ -287,40 +319,74 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                                 Token::Quote => {
                                     lexing_status.kind =
                                         LexingStatusKind::StringLiteral(line_no, String::new());
-                                    continue;
                                 }
                                 Token::Number => {
                                     lexing_status.kind =
                                         LexingStatusKind::NumberLiteral(String::from(chr), false);
-                                    continue;
+                                }
+                                Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
+                                    lexing_status.kind =
+                                        LexingStatusKind::IdentifierLiteral(String::from(chr));
                                 }
                                 rest => {
                                     if rest.can_lead() {
                                         lexing_status.kind = LexingStatusKind::Await(rest);
-                                        continue;
+                                    } else {
+                                        lexing_status.kind = LexingStatusKind::Normal;
                                     }
-                                    lexing_status.kind = LexingStatusKind::Normal;
                                 }
                             }
                         }
                     }
+                    LexingStatusKind::IdentifierLiteral(s) => match token {
+                        Token::SmallLetter
+                        | Token::CapitalLetter
+                        | Token::Underscore
+                        | Token::Number => {
+                            s.push(chr);
+                        }
+                        rest => {
+                            lexing_result += &identifier_parser(s);
+                            match rest {
+                                Token::Quote => {
+                                    lexing_status.kind =
+                                        LexingStatusKind::StringLiteral(line_no, String::new());
+                                }
+                                Token::Number => {
+                                    unreachable!()
+                                }
+                                Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
+                                    unreachable!()
+                                }
+                                rest => {
+                                    if rest.can_lead() {
+                                        lexing_status.kind = LexingStatusKind::Await(rest);
+                                    } else {
+                                        lexing_status.kind = LexingStatusKind::Normal;
+                                    }
+                                }
+                            }
+                        }
+                    },
                     LexingStatusKind::Normal => match token {
                         Token::Quote => {
                             lexing_status.kind =
                                 LexingStatusKind::StringLiteral(line_no, String::new());
-                            continue;
                         }
                         Token::Number => {
                             lexing_status.kind =
                                 LexingStatusKind::NumberLiteral(String::from(chr), false);
-                            continue;
+                        }
+                        Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
+                            lexing_status.kind =
+                                LexingStatusKind::IdentifierLiteral(String::from(chr));
                         }
                         rest => {
                             if rest.can_lead() {
                                 lexing_status.kind = LexingStatusKind::Await(rest);
-                                continue;
+                            } else {
+                                lexing_status.kind = LexingStatusKind::Normal;
                             }
-                            lexing_status.kind = LexingStatusKind::Normal;
                         }
                     },
                 }
@@ -343,6 +409,9 @@ pub fn tokenizer(file_contents: &str) -> i32 {
             } else {
                 lexing_result += &number_parser(&s, has_dot);
             }
+        }
+        LexingStatusKind::IdentifierLiteral(s) => {
+            lexing_result += &identifier_parser(&s);
         }
     }
 
