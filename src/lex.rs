@@ -198,48 +198,6 @@ fn string_parser(s: &String) -> String {
     format!("STRING \"{}\" {}\n", s, s)
 }
 
-enum ReservedWord {
-    And,
-    Class,
-    Else,
-    False,
-    For,
-    Fun,
-    If,
-    Nil,
-    Or,
-    Print,
-    Return,
-    Super,
-    This,
-    True,
-    Var,
-    While,
-}
-
-// impl Into<String> for ReservedWord {
-//     fn into(self) -> String {
-//         match self {
-//             ReservedWord::And => String::from("and"),
-//             ReservedWord::Class => String::from("class"),
-//             ReservedWord::Else => String::from("else"),
-//             ReservedWord::False => String::from("false"),
-//             ReservedWord::For => String::from("for"),
-//             ReservedWord::Fun => String::from("fun"),
-//             ReservedWord::If => String::from("if"),
-//             ReservedWord::Nil => String::from("nil"),
-//             ReservedWord::Or => String::from("or"),
-//             ReservedWord::Print => String::from("print"),
-//             ReservedWord::Return => String::from("return"),
-//             ReservedWord::Super => String::from("super"),
-//             ReservedWord::This => String::from("this"),
-//             ReservedWord::True => String::from("true"),
-//             ReservedWord::Var => String::from("var"),
-//             ReservedWord::While => String::from("while"),
-//         }
-//     }
-// }
-
 fn identifier_or_reserved_word_parser(s: &String) -> String {
     match s.as_str() {
         "and" => "AND and null\n".to_string(),
