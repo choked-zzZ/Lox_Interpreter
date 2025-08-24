@@ -3,7 +3,7 @@ use std::{
     io::{self, Write},
 };
 
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Clone, Copy)]
 enum Token {
     LParen,
     RParen,
@@ -234,8 +234,13 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                         _ => {
                             if s.ends_with('.') {
                                 *has_dot = false;
-
-                                lexing_status.kind = LexingStatusKind::Await(Token::Dot);
+                                lexing_status.kind = LexingStatusKind::Normal;
+                                single_token_helper(
+                                    &Token::Dot,
+                                    &lexing_status,
+                                    &mut exit_code,
+                                    &mut lexing_result,
+                                );
                             }
                         }
                     },
@@ -243,6 +248,12 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                         if let Ok(combined_token) = token.combine(ahead) {
                             token = combined_token;
                         } else if token.can_lead() {
+                            single_token_helper(
+                                &ahead.clone(),
+                                &lexing_status,
+                                &mut exit_code,
+                                &mut lexing_result,
+                            );
                             lexing_status.kind = LexingStatusKind::Await(token);
                             continue;
                         }
@@ -358,6 +369,8 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                 s.pop();
                 lexing_result += &number_parser(&s, has_dot);
                 lexing_result += &format!("{}\n", Token::Dot);
+            } else {
+                lexing_result += &number_parser(&s, has_dot);
             }
         }
     }
