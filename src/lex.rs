@@ -1,9 +1,26 @@
 use std::{
     fmt::Display,
     io::{self, Write},
+    mem,
 };
 
-#[derive(PartialEq, Eq, Clone, Copy, Debug)]
+struct Lexer {
+    tokens: Vec<Token>,
+}
+
+impl Lexer {
+    fn new() -> Self {
+        Self { tokens: Vec::new() }
+    }
+
+    fn output(&self) {
+        for token in self.tokens.iter() {
+            println!("{token}");
+        }
+    }
+}
+
+#[derive(PartialEq, Eq, Clone, Debug)]
 enum Token {
     LParen,
     RParen,
@@ -33,7 +50,12 @@ enum Token {
     SmallLetter,
     CapitalLetter,
     Underscore,
+    StringLiteral(String),
+    NumberLiteral(String, bool),
+    IdentifierOrReservedWord(String),
     Unexpected(char),
+    #[allow(clippy::upper_case_acronyms)]
+    EOF,
 }
 
 impl From<char> for Token {
@@ -69,41 +91,45 @@ impl From<char> for Token {
 
 impl std::fmt::Display for Token {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "{}",
-            match &self {
-                Token::LParen => "LEFT_PAREN ( null",
-                Token::RParen => "RIGHT_PAREN ) null",
-                Token::LBrace => "LEFT_BRACE { null",
-                Token::RBrace => "RIGHT_BRACE } null",
-                Token::Comma => "COMMA , null",
-                Token::Dot => "DOT . null",
-                Token::Minus => "MINUS - null",
-                Token::Plus => "PLUS + null",
-                Token::Semicolon => "SEMICOLON ; null",
-                Token::Slash => "SLASH / null",
-                Token::Star => "STAR * null",
-                Token::Assign => "EQUAL = null",
-                Token::Equal => "EQUAL_EQUAL == null",
-                Token::Negation => "BANG ! null",
-                Token::Inequal => "BANG_EQUAL != null",
-                Token::LessThan => "LESS < null",
-                Token::GreaterThan => "GREATER > null",
-                Token::LessThanOrEqual => "LESS_EQUAL <= null",
-                Token::GreaterThanOrEqual => "GREATER_EQUAL >= null",
-                Token::Comment
-                | Token::Unexpected(_)
-                | Token::Tab
-                | Token::Whitespace
-                | Token::Newline
-                | Token::Quote
-                | Token::Number
-                | Token::SmallLetter
-                | Token::CapitalLetter
-                | Token::Underscore => "",
+        match &self {
+            Token::LParen => write!(f, "LEFT_PAREN ( null"),
+            Token::RParen => write!(f, "RIGHT_PAREN ) null"),
+            Token::LBrace => write!(f, "LEFT_BRACE {{ null"),
+            Token::RBrace => write!(f, "RIGHT_BRACE }} null"),
+            Token::Comma => write!(f, "COMMA , null"),
+            Token::Dot => write!(f, "DOT . null"),
+            Token::Minus => write!(f, "MINUS - null"),
+            Token::Plus => write!(f, "PLUS + null"),
+            Token::Semicolon => write!(f, "SEMICOLON ; null"),
+            Token::Slash => write!(f, "SLASH / null"),
+            Token::Star => write!(f, "STAR * null"),
+            Token::Assign => write!(f, "EQUAL = null"),
+            Token::Equal => write!(f, "EQUAL_EQUAL == null"),
+            Token::Negation => write!(f, "BANG ! null"),
+            Token::Inequal => write!(f, "BANG_EQUAL != null"),
+            Token::LessThan => write!(f, "LESS < null"),
+            Token::GreaterThan => write!(f, "GREATER > null"),
+            Token::LessThanOrEqual => write!(f, "LESS_EQUAL <= null"),
+            Token::GreaterThanOrEqual => write!(f, "GREATER_EQUAL >= null"),
+            Token::StringLiteral(s) => write!(f, "{}", string_parser(s)),
+            Token::NumberLiteral(num_string, has_dot) => {
+                write!(f, "{}", number_parser(num_string, *has_dot))
             }
-        )
+            Token::IdentifierOrReservedWord(s) => {
+                write!(f, "{}", identifier_or_reserved_word_parser(s))
+            }
+            Token::Comment
+            | Token::Unexpected(_)
+            | Token::Tab
+            | Token::Whitespace
+            | Token::Newline
+            | Token::Quote
+            | Token::Number
+            | Token::SmallLetter
+            | Token::CapitalLetter
+            | Token::Underscore => write!(f, ""),
+            Token::EOF => write!(f, "EOF  null"),
+        }
     }
 }
 
@@ -190,33 +216,33 @@ fn number_parser(num_string: &String, has_dot: bool) -> String {
             actual_value.push('0');
         }
     }
-    format!("NUMBER {} {}\n", num_string, actual_value)
+    format!("NUMBER {} {}", num_string, actual_value)
 }
 
 #[inline]
 fn string_parser(s: &String) -> String {
-    format!("STRING \"{}\" {}\n", s, s)
+    format!("STRING \"{}\" {}", s, s)
 }
 
 fn identifier_or_reserved_word_parser(s: &String) -> String {
     match s.as_str() {
-        "and" => "AND and null\n".to_string(),
-        "class" => "CLASS class null\n".to_string(),
-        "else" => "ELSE else null\n".to_string(),
-        "false" => "FALSE false null\n".to_string(),
-        "for" => "FOR for null\n".to_string(),
-        "fun" => "FUN fun null\n".to_string(),
-        "if" => "IF if null\n".to_string(),
-        "nil" => "NIL nil null\n".to_string(),
-        "or" => "OR or null\n".to_string(),
-        "print" => "PRINT print null\n".to_string(),
-        "return" => "RETURN return null\n".to_string(),
-        "super" => "SUPER super null\n".to_string(),
-        "this" => "THIS this null\n".to_string(),
-        "true" => "TRUE true null\n".to_string(),
-        "var" => "VAR var null\n".to_string(),
-        "while" => "WHILE while null\n".to_string(),
-        _ => format!("IDENTIFIER {} null\n", s),
+        "and" => "AND and null".to_string(),
+        "class" => "CLASS class null".to_string(),
+        "else" => "ELSE else null".to_string(),
+        "false" => "FALSE false null".to_string(),
+        "for" => "FOR for null".to_string(),
+        "fun" => "FUN fun null".to_string(),
+        "if" => "IF if null".to_string(),
+        "nil" => "NIL nil null".to_string(),
+        "or" => "OR or null".to_string(),
+        "print" => "PRINT print null".to_string(),
+        "return" => "RETURN return null".to_string(),
+        "super" => "SUPER super null".to_string(),
+        "this" => "THIS this null".to_string(),
+        "true" => "TRUE true null".to_string(),
+        "var" => "VAR var null".to_string(),
+        "while" => "WHILE while null".to_string(),
+        _ => format!("IDENTIFIER {} null", s),
     }
 }
 
@@ -224,7 +250,7 @@ fn single_token_helper(
     token: &Token,
     lexing_status: &LexingStatus,
     exit_code: &mut i32,
-    lexing_result: &mut String,
+    lexer: &mut Lexer,
 ) {
     match lexing_status.kind {
         LexingStatusKind::Await(_)
@@ -236,7 +262,7 @@ fn single_token_helper(
     match token {
         Token::Unexpected(unexp_char) => {
             if let LexingStatusKind::Await(ahead) = &lexing_status.kind {
-                single_token_helper(ahead, lexing_status, exit_code, lexing_result);
+                single_token_helper(ahead, lexing_status, exit_code, lexer);
             }
             eprintln!(
                 "{}",
@@ -254,13 +280,13 @@ fn single_token_helper(
         | Token::Quote
         | Token::Number => {}
         rest => {
-            *lexing_result += &format!("{}\n", rest);
+            lexer.tokens.push(rest.clone());
         }
     }
 }
 
 pub fn tokenizer(file_contents: &str) -> i32 {
-    let mut lexing_result = String::new();
+    let mut lexer = Lexer::new();
     /* Error message will be flush immediately */
     // let mut lexing_error = String::new();
     let mut exit_code = 0i32;
@@ -274,13 +300,15 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                  * They can convert to each other in certain condition
                  * We can FIRST do the status switching
                  * And THEN lexing the actual Token */
-                match &mut lexing_status.kind {
+                let mut current_status_kind =
+                    mem::replace(&mut lexing_status.kind, LexingStatusKind::Normal);
+                match &mut current_status_kind {
                     LexingStatusKind::StringLiteral(_, s) => {
                         if token == Token::Quote {
-                            lexing_result += &string_parser(s);
-                            lexing_status.kind = LexingStatusKind::Normal;
+                            lexer.tokens.push(Token::StringLiteral(mem::take(s)));
                         } else {
                             s.push(chr);
+                            lexing_status.kind = current_status_kind;
                         }
                         continue;
                     }
@@ -288,14 +316,18 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                         Token::Dot => {
                             *has_dot = true;
                             s.push(chr);
+                            lexing_status.kind = current_status_kind;
                             continue;
                         }
                         Token::Number => {
                             s.push(chr);
+                            lexing_status.kind = current_status_kind;
                             continue;
                         }
-                        rest => {
-                            lexing_result += &number_parser(s, *has_dot);
+                        ref rest => {
+                            lexer
+                                .tokens
+                                .push(Token::NumberLiteral(mem::take(s), *has_dot));
                             match rest {
                                 Token::Quote => {
                                     lexing_status.kind =
@@ -310,7 +342,7 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                                 }
                                 rest => {
                                     if rest.can_lead() {
-                                        lexing_status.kind = LexingStatusKind::Await(rest);
+                                        lexing_status.kind = LexingStatusKind::Await(rest.clone());
                                     } else {
                                         lexing_status.kind = LexingStatusKind::Normal;
                                     }
@@ -319,20 +351,13 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                         }
                     },
                     LexingStatusKind::Await(ahead) => {
-                        let ahead = *ahead;
-                        lexing_status.kind = LexingStatusKind::Normal;
-                        if let Ok(combined_token) = token.combine(&ahead) {
+                        if let Ok(combined_token) = token.combine(ahead) {
                             token = combined_token;
                             if token == Token::Comment {
                                 break;
                             }
                         } else {
-                            single_token_helper(
-                                &ahead,
-                                &lexing_status,
-                                &mut exit_code,
-                                &mut lexing_result,
-                            );
+                            single_token_helper(ahead, &lexing_status, &mut exit_code, &mut lexer);
                             match token {
                                 Token::Quote => {
                                     lexing_status.kind =
@@ -346,9 +371,9 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                                     lexing_status.kind =
                                         LexingStatusKind::IdentifierOrReserved(String::from(chr));
                                 }
-                                rest => {
+                                ref rest => {
                                     if rest.can_lead() {
-                                        lexing_status.kind = LexingStatusKind::Await(rest);
+                                        lexing_status.kind = LexingStatusKind::Await(rest.clone());
                                     } else {
                                         lexing_status.kind = LexingStatusKind::Normal;
                                     }
@@ -362,9 +387,13 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                         | Token::Underscore
                         | Token::Number => {
                             s.push(chr);
+                            lexing_status.kind = current_status_kind;
                         }
-                        rest => {
-                            lexing_result += &identifier_or_reserved_word_parser(s);
+                        ref rest => {
+                            // lexer.tokens += &identifier_or_reserved_word_parser(s);
+                            lexer
+                                .tokens
+                                .push(Token::IdentifierOrReservedWord(mem::take(s)));
                             match rest {
                                 Token::Quote => {
                                     lexing_status.kind =
@@ -378,7 +407,7 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                                 }
                                 rest => {
                                     if rest.can_lead() {
-                                        lexing_status.kind = LexingStatusKind::Await(rest);
+                                        lexing_status.kind = LexingStatusKind::Await(rest.clone());
                                     } else {
                                         lexing_status.kind = LexingStatusKind::Normal;
                                     }
@@ -399,43 +428,45 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                             lexing_status.kind =
                                 LexingStatusKind::IdentifierOrReserved(String::from(chr));
                         }
-                        rest => {
+                        ref rest => {
                             if rest.can_lead() {
-                                lexing_status.kind = LexingStatusKind::Await(rest);
+                                lexing_status.kind = LexingStatusKind::Await(rest.clone());
                             } else {
                                 lexing_status.kind = LexingStatusKind::Normal;
                             }
                         }
                     },
                 }
-                single_token_helper(&token, &lexing_status, &mut exit_code, &mut lexing_result);
+                single_token_helper(&token, &lexing_status, &mut exit_code, &mut lexer);
             }
         }
     }
-    match lexing_status.kind {
+    let eof_status_kind = mem::replace(&mut lexing_status.kind, LexingStatusKind::Normal);
+    match eof_status_kind {
         LexingStatusKind::StringLiteral(line_no, _) => {
             eprintln!("{}", LexingError::UnterminatedString(line_no + 1));
             exit_code = 65;
         }
-        LexingStatusKind::Await(ahead) => lexing_result += &format!("{ahead}\n"),
+        LexingStatusKind::Await(ref ahead) => {
+            single_token_helper(ahead, &lexing_status, &mut exit_code, &mut lexer)
+        }
         LexingStatusKind::Normal => {}
         LexingStatusKind::NumberLiteral(mut s, has_dot) => {
             if s.ends_with('.') {
                 s.pop();
-                lexing_result += &number_parser(&s, has_dot);
-                lexing_result += &format!("{}\n", Token::Dot);
+                lexer.tokens.push(Token::NumberLiteral(s, false));
+                lexer.tokens.push(Token::Dot);
             } else {
-                lexing_result += &number_parser(&s, has_dot);
+                lexer.tokens.push(Token::NumberLiteral(s, has_dot));
             }
         }
         LexingStatusKind::IdentifierOrReserved(s) => {
-            lexing_result += &identifier_or_reserved_word_parser(&s);
+            lexer.tokens.push(Token::IdentifierOrReservedWord(s));
         }
     }
+    lexer.tokens.push(Token::EOF);
 
-    lexing_result += "EOF  null";
-
-    println!("{lexing_result}");
+    lexer.output();
 
     exit_code
 }
