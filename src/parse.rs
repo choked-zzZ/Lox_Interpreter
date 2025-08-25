@@ -57,8 +57,10 @@ fn pratt_parse<'a>(
             Some(token) => match token.kind() {
                 TokenKind::Eof => break,
                 TokenKind::RParen => break,
-                TokenKind::Binary => *token,
-                _ => return Err(2),
+                TokenKind::Binary | TokenKind::Minus => *token,
+                _ => {
+                    return Err(2);
+                }
             },
         };
         let (l_bp, r_bp) = op.infix_bind_power();

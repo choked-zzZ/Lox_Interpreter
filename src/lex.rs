@@ -184,6 +184,7 @@ impl Token {
             Token::Minus => String::from("-"),
             Token::Star => String::from("*"),
             Token::Slash => String::from("/"),
+            Token::Plus => String::from("+"),
             _ => String::new(),
         }
     }
