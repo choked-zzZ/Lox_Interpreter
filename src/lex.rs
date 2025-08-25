@@ -189,6 +189,12 @@ impl Token {
         }
     }
 
+    // pub fn token_value_type(&self) -> ValueType {
+    //     match self {
+    //         Token::
+    //     }
+    // }
+
     pub fn parse_output(&self) -> String {
         match self {
             Token::IdentifierOrReservedWord(s) => s.clone(),
@@ -208,6 +214,15 @@ impl Token {
             _ => String::new(),
         }
     }
+}
+
+pub enum ValueType {
+    Int,
+    Float,
+    Bool,
+    String,
+    Nil,
+    Null,
 }
 
 pub enum TokenKind {
@@ -316,6 +331,25 @@ fn identifier_or_reserved_word_parser(s: &String) -> String {
         "while" => "WHILE while null".to_string(),
         _ => format!("IDENTIFIER {} null", s),
     }
+}
+
+enum ReservedWord {
+    And,
+    Class,
+    Else,
+    False,
+    For,
+    Fun,
+    If,
+    Nil,
+    Or,
+    Print,
+    Return,
+    Super,
+    This,
+    True,
+    Var,
+    While,
 }
 
 fn single_token_helper(token: &Token, lexing_status: &LexingStatus, lexer: &mut Lexer) {

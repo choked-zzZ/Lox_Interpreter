@@ -2,7 +2,7 @@ use crate::lex::*;
 use std::{fmt::Display, iter::Peekable};
 
 #[derive(Debug)]
-enum Expression {
+pub enum Expression {
     Atom(Token),
     Operation(Token, Vec<Expression>),
     Group(Box<Expression>),
@@ -22,6 +22,22 @@ impl Display for Expression {
     }
 }
 
+enum ValueType {
+    Int,
+    Float,
+    Bool,
+    String,
+}
+
+impl Expression {
+    pub fn eval(&self) {
+        match self {
+            Expression::Atom(token) => {}
+            _ => {}
+        }
+    }
+}
+
 pub fn parser(file_contents: &str) -> i32 {
     let lexer = tokenizer(file_contents);
 
@@ -33,7 +49,7 @@ pub fn parser(file_contents: &str) -> i32 {
     }
 }
 
-fn pratt_parse<'a>(
+pub fn pratt_parse<'a>(
     tokens: &mut Peekable<impl Iterator<Item = &'a Token>>,
     min_bp: f32,
 ) -> Result<Expression, i32> {
