@@ -37,10 +37,13 @@ impl Expression {
                 match exprs.len() {
                     // TODO: We will later implement this unary operation.
                     1 => match (op, exprs.next().unwrap().reduce()) {
-                        (Token::Negation, TokenValueType::Bool(bool_val)) => {
-                            TokenValueType::Bool(!bool_val)
-                        }
-                        (Token::Negation, TokenValueType::Nil) => TokenValueType::Bool(true),
+                        (Token::Negation, token_value) => match token_value {
+                            TokenValueType::Bool(bool) => TokenValueType::Bool(!bool),
+                            TokenValueType::Nil | TokenValueType::Null => {
+                                TokenValueType::Bool(true)
+                            }
+                            _ => TokenValueType::Bool(false),
+                        },
                         (Token::Minus, TokenValueType::Int(int)) => TokenValueType::Int(-int),
                         (Token::Minus, TokenValueType::Float(float)) => {
                             TokenValueType::Float(-float)
