@@ -1,19 +1,22 @@
-use std::{
-    fmt::Display,
-    io::{self, Write},
-    mem,
-};
+use std::{fmt::Display, mem};
 
 struct Lexer {
     tokens: Vec<Token>,
+    errors: Vec<LexingError>,
 }
 
 impl Lexer {
     fn new() -> Self {
-        Self { tokens: Vec::new() }
+        Self {
+            tokens: Vec::new(),
+            errors: Vec::new(),
+        }
     }
 
     fn output(&self) {
+        for error in self.errors.iter() {
+            eprintln!("{error}");
+        }
         for token in self.tokens.iter() {
             println!("{token}");
         }
@@ -246,12 +249,7 @@ fn identifier_or_reserved_word_parser(s: &String) -> String {
     }
 }
 
-fn single_token_helper(
-    token: &Token,
-    lexing_status: &LexingStatus,
-    exit_code: &mut i32,
-    lexer: &mut Lexer,
-) {
+fn single_token_helper(token: &Token, lexing_status: &LexingStatus, lexer: &mut Lexer) {
     match lexing_status.kind {
         LexingStatusKind::Await(_)
         | LexingStatusKind::IdentifierOrReserved(_)
@@ -262,14 +260,12 @@ fn single_token_helper(
     match token {
         Token::Unexpected(unexp_char) => {
             if let LexingStatusKind::Await(ahead) = &lexing_status.kind {
-                single_token_helper(ahead, lexing_status, exit_code, lexer);
+                single_token_helper(ahead, lexing_status, lexer);
             }
-            eprintln!(
-                "{}",
-                LexingError::UnexpectedCharacter(lexing_status.line_no, *unexp_char)
-            );
-            io::stderr().flush().unwrap();
-            *exit_code = 65;
+            lexer.errors.push(LexingError::UnexpectedCharacter(
+                lexing_status.line_no,
+                *unexp_char,
+            ));
         }
         Token::Whitespace
         | Token::Newline
@@ -289,7 +285,6 @@ pub fn tokenizer(file_contents: &str) -> i32 {
     let mut lexer = Lexer::new();
     /* Error message will be flush immediately */
     // let mut lexing_error = String::new();
-    let mut exit_code = 0i32;
     let mut lexing_status = LexingStatus::new();
     if !file_contents.is_empty() {
         for (line_no, line_content) in file_contents.lines().enumerate() {
@@ -357,7 +352,7 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                                 break;
                             }
                         } else {
-                            single_token_helper(ahead, &lexing_status, &mut exit_code, &mut lexer);
+                            single_token_helper(ahead, &lexing_status, &mut lexer);
                             match token {
                                 Token::Quote => {
                                     lexing_status.kind =
@@ -437,18 +432,19 @@ pub fn tokenizer(file_contents: &str) -> i32 {
                         }
                     },
                 }
-                single_token_helper(&token, &lexing_status, &mut exit_code, &mut lexer);
+                single_token_helper(&token, &lexing_status, &mut lexer);
             }
         }
     }
     let eof_status_kind = mem::replace(&mut lexing_status.kind, LexingStatusKind::Normal);
     match eof_status_kind {
         LexingStatusKind::StringLiteral(line_no, _) => {
-            eprintln!("{}", LexingError::UnterminatedString(line_no + 1));
-            exit_code = 65;
+            lexer
+                .errors
+                .push(LexingError::UnterminatedString(line_no + 1));
         }
         LexingStatusKind::Await(ref ahead) => {
-            single_token_helper(ahead, &lexing_status, &mut exit_code, &mut lexer)
+            single_token_helper(ahead, &lexing_status, &mut lexer)
         }
         LexingStatusKind::Normal => {}
         LexingStatusKind::NumberLiteral(mut s, has_dot) => {
@@ -468,5 +464,9 @@ pub fn tokenizer(file_contents: &str) -> i32 {
 
     lexer.output();
 
-    exit_code
+    if lexer.errors.is_empty() {
+        0
+    } else {
+        65
+    }
 }
