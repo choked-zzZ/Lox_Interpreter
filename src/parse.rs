@@ -29,7 +29,7 @@ impl Display for Expression {
 }
 
 impl Expression {
-    fn reduce(&mut self) -> ValueType {
+    fn reduce(self) -> TokenValueType {
         match self {
             Expression::Atom(token) => token.value_type(),
             Expression::Operation(_op, exprs) => match exprs.len() {
@@ -41,14 +41,14 @@ impl Expression {
         }
     }
 
-    pub fn eval(&mut self) {
+    pub fn eval(self) {
         match self.reduce() {
-            ValueType::Int(int) => println!("{int}"),
-            ValueType::Float(float) => println!("{float}"),
-            ValueType::Bool(bool) => println!("{bool}"),
-            ValueType::String(s) => println!("{s}"),
-            ValueType::Nil => println!("nil"),
-            ValueType::Null => {}
+            TokenValueType::Int(int) => println!("{int}"),
+            TokenValueType::Float(float) => println!("{float}"),
+            TokenValueType::Bool(bool) => println!("{bool}"),
+            TokenValueType::String(s) => println!("{s}"),
+            TokenValueType::Nil => println!("nil"),
+            TokenValueType::Null => {}
         }
     }
 }

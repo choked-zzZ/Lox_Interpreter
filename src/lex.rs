@@ -23,7 +23,7 @@ impl Lexer {
     }
 }
 
-#[derive(PartialEq, Eq, Clone, Debug)]
+#[derive(PartialEq, Eq, Clone, Debug, Default)]
 pub enum Token {
     LParen,
     RParen,
@@ -58,6 +58,7 @@ pub enum Token {
     Identifier(String),
     ReservedWord(ReservedWord),
     Unexpected(char),
+    #[default]
     Eof,
 }
 
@@ -194,11 +195,19 @@ impl Token {
         }
     }
 
-    pub fn value_type(&self) -> ValueType {
+    pub fn value_type(self) -> TokenValueType {
         match self {
-            Token::ReservedWord(ReservedWord::True) => ValueType::Bool(true),
-            Token::ReservedWord(ReservedWord::False) => ValueType::Bool(false),
-            Token::ReservedWord(ReservedWord::Nil) => ValueType::Nil,
+            Token::ReservedWord(ReservedWord::True) => TokenValueType::Bool(true),
+            Token::ReservedWord(ReservedWord::False) => TokenValueType::Bool(false),
+            Token::ReservedWord(ReservedWord::Nil) => TokenValueType::Nil,
+            Token::StringLiteral(s) => TokenValueType::String(s),
+            Token::NumberLiteral(s, has_dot) => {
+                if has_dot {
+                    TokenValueType::Float(s.parse::<f64>().unwrap())
+                } else {
+                    TokenValueType::Int(s.parse::<i64>().unwrap())
+                }
+            }
             _ => todo!(),
         }
     }
@@ -227,7 +236,7 @@ impl Token {
     }
 }
 
-pub enum ValueType {
+pub enum TokenValueType {
     Int(i64),
     Float(f64),
     Bool(bool),
