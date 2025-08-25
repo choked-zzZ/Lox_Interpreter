@@ -2,6 +2,7 @@ use std::env;
 use std::fs;
 
 pub mod lex;
+pub mod parse;
 use lex::*;
 
 fn main() {
