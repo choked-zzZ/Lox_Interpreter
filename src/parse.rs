@@ -25,11 +25,12 @@ impl Display for Expression {
 pub fn parser(file_contents: &str) -> i32 {
     let lexer = tokenizer(file_contents);
 
-    let expressions = pratt_parse(&mut lexer.tokens.iter().peekable(), 0.0).unwrap();
-
-    println!("{expressions}");
-
-    0
+    if let Ok(expressions) = pratt_parse(&mut lexer.tokens.iter().peekable(), 0.0) {
+        println!("{expressions}");
+        0
+    } else {
+        65
+    }
 }
 
 fn pratt_parse<'a>(
@@ -42,8 +43,15 @@ fn pratt_parse<'a>(
             TokenKind::Atom => Expression::Atom(token.clone()),
             TokenKind::LParen => {
                 let lhs = Expression::Group(Box::new(pratt_parse(tokens, 0.0)?));
-                assert_eq!(*tokens.next().unwrap(), Token::RParen);
-                lhs
+                if let Some(token) = tokens.next() {
+                    if *token == Token::RParen {
+                        lhs
+                    } else {
+                        return Err(5);
+                    }
+                } else {
+                    return Err(1);
+                }
             }
             TokenKind::Minus | TokenKind::Unary => {
                 Expression::Operation(token.clone(), vec![pratt_parse(tokens, 100.0)?])
