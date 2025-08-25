@@ -176,6 +176,7 @@ impl Token {
         match self {
             Token::IdentifierOrReservedWord(s) => s.clone(),
             Token::NumberLiteral(s, has_dot) => number_literal_actual_value(s, *has_dot),
+            Token::StringLiteral(s) => s.clone(),
             _ => String::new(),
         }
     }
