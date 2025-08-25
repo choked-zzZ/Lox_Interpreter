@@ -180,7 +180,9 @@ impl Token {
             Token::GreaterThanOrEqual
             | Token::GreaterThan
             | Token::LessThanOrEqual
-            | Token::LessThan => (0.5, 0.6),
+            | Token::LessThan
+            | Token::Inequal
+            | Token::Equal => (0.5, 0.6),
             Token::Plus | Token::Minus => (1.0, 1.1),
             Token::Star | Token::Slash => (2.0, 2.1),
             t => panic!("This is not a infix token: {t}"),
