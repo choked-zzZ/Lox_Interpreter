@@ -160,7 +160,13 @@ impl Token {
             Token::Eof => TokenKind::Eof,
             Token::Negation => TokenKind::Unary,
             Token::Minus => TokenKind::Minus,
-            Token::Plus | Token::Star | Token::Slash => TokenKind::Binary,
+            Token::Plus
+            | Token::Star
+            | Token::Slash
+            | Token::LessThan
+            | Token::LessThanOrEqual
+            | Token::GreaterThan
+            | Token::GreaterThanOrEqual => TokenKind::Binary,
             Token::LParen => TokenKind::LParen,
             Token::RParen => TokenKind::RParen,
             _ => TokenKind::Atom,
@@ -169,6 +175,10 @@ impl Token {
 
     pub fn infix_bind_power(&self) -> (f32, f32) {
         match self {
+            Token::GreaterThanOrEqual
+            | Token::GreaterThan
+            | Token::LessThanOrEqual
+            | Token::LessThan => (0.5, 0.6),
             Token::Plus | Token::Minus => (1.0, 1.1),
             Token::Star | Token::Slash => (2.0, 2.1),
             t => panic!("This is not a infix token: {t}"),
@@ -185,6 +195,10 @@ impl Token {
             Token::Star => String::from("*"),
             Token::Slash => String::from("/"),
             Token::Plus => String::from("+"),
+            Token::LessThan => String::from("<"),
+            Token::LessThanOrEqual => String::from("<="),
+            Token::GreaterThan => String::from(">"),
+            Token::GreaterThanOrEqual => String::from(">="),
             _ => String::new(),
         }
     }
