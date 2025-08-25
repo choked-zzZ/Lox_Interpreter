@@ -236,12 +236,14 @@ impl Token {
     }
 }
 
+#[derive(Debug, Default)]
 pub enum TokenValueType {
     Int(i64),
     Float(f64),
     Bool(bool),
     String(String),
     Nil,
+    #[default]
     Null,
 }
 

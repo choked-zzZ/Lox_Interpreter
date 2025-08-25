@@ -32,11 +32,24 @@ impl Expression {
     fn reduce(self) -> TokenValueType {
         match self {
             Expression::Atom(token) => token.value_type(),
-            Expression::Operation(_op, exprs) => match exprs.len() {
-                1 => todo!(),
-                2 => todo!(),
-                _ => todo!(),
-            },
+            Expression::Operation(op, exprs) => {
+                let mut exprs = exprs.into_iter();
+                match exprs.len() {
+                    // TODO: We will later implement this unary operation.
+                    1 => match (op, exprs.next().unwrap().reduce()) {
+                        (Token::Negation, TokenValueType::Bool(bool_val)) => {
+                            TokenValueType::Bool(!bool_val)
+                        }
+                        (Token::Minus, TokenValueType::Int(int)) => TokenValueType::Int(-int),
+                        (Token::Minus, TokenValueType::Float(float)) => {
+                            TokenValueType::Float(-float)
+                        }
+                        (op, result) => panic!("Illegal unary operation: {op} {result:?}"),
+                    },
+                    2 => todo!(),
+                    _ => todo!(),
+                }
+            }
             Expression::Group(expr) => expr.reduce(),
         }
     }
