@@ -9,7 +9,6 @@ use lex::*;
 use parse::*;
 
 fn main() {
-    println!("{}", 2.0f32 + 5.0f32);
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
         eprintln!("Usage: {} tokenize <filename>", args[0]);
@@ -34,7 +33,7 @@ fn main() {
                 String::new()
             });
 
-            parser(&file_contents)
+            token_parse(&file_contents)
         }
         "evaluate" => {
             let file_contents = fs::read_to_string(filename).unwrap_or_else(|_| {
@@ -42,7 +41,7 @@ fn main() {
                 String::new()
             });
 
-            0
+            ast_evaluate(&file_contents)
         }
         _ => {
             eprintln!("Unknown command: {}", command);

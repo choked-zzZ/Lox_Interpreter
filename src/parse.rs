@@ -8,6 +8,12 @@ pub enum Expression {
     Group(Box<Expression>),
 }
 
+impl Default for Expression {
+    fn default() -> Self {
+        Self::Atom(Token::Eof)
+    }
+}
+
 impl Display for Expression {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -22,23 +28,32 @@ impl Display for Expression {
     }
 }
 
-enum ValueType {
-    Int,
-    Float,
-    Bool,
-    String,
-}
-
 impl Expression {
-    pub fn eval(&self) {
+    fn reduce(&mut self) -> ValueType {
         match self {
-            Expression::Atom(token) => {}
-            _ => {}
+            Expression::Atom(token) => token.value_type(),
+            Expression::Operation(_op, exprs) => match exprs.len() {
+                1 => todo!(),
+                2 => todo!(),
+                _ => todo!(),
+            },
+            Expression::Group(expr) => expr.reduce(),
+        }
+    }
+
+    pub fn eval(&mut self) {
+        match self.reduce() {
+            ValueType::Int(int) => println!("{int}"),
+            ValueType::Float(float) => println!("{float}"),
+            ValueType::Bool(bool) => println!("{bool}"),
+            ValueType::String(s) => println!("{s}"),
+            ValueType::Nil => println!("nil"),
+            ValueType::Null => {}
         }
     }
 }
 
-pub fn parser(file_contents: &str) -> i32 {
+pub fn token_parse(file_contents: &str) -> i32 {
     let lexer = tokenizer(file_contents);
 
     if let Ok(expressions) = pratt_parse(&mut lexer.tokens.iter().peekable(), 0.0) {

@@ -55,7 +55,8 @@ pub enum Token {
     Underscore,
     StringLiteral(String),
     NumberLiteral(String, bool),
-    IdentifierOrReservedWord(String),
+    Identifier(String),
+    ReservedWord(ReservedWord),
     Unexpected(char),
     Eof,
 }
@@ -93,7 +94,7 @@ impl From<char> for Token {
 
 impl std::fmt::Display for Token {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match &self {
+        match self {
             Token::LParen => write!(f, "LEFT_PAREN ( null"),
             Token::RParen => write!(f, "RIGHT_PAREN ) null"),
             Token::LBrace => write!(f, "LEFT_BRACE {{ null"),
@@ -117,8 +118,12 @@ impl std::fmt::Display for Token {
             Token::NumberLiteral(num_string, has_dot) => {
                 write!(f, "{}", number_parser(num_string, *has_dot))
             }
-            Token::IdentifierOrReservedWord(s) => {
-                write!(f, "{}", identifier_or_reserved_word_parser(s))
+            // Token::Identifier(s) => {
+            //     write!(f, "{}", identifier_or_reserved_word_parser(s))
+            // }
+            Token::Identifier(s) => write!(f, "IDENTIFIER {s} null"),
+            Token::ReservedWord(reserved_word) => {
+                write!(f, "{reserved_word}")
             }
             Token::Comment
             | Token::Unexpected(_)
@@ -189,15 +194,18 @@ impl Token {
         }
     }
 
-    // pub fn token_value_type(&self) -> ValueType {
-    //     match self {
-    //         Token::
-    //     }
-    // }
+    pub fn value_type(&self) -> ValueType {
+        match self {
+            Token::ReservedWord(ReservedWord::True) => ValueType::Bool(true),
+            Token::ReservedWord(ReservedWord::False) => ValueType::Bool(false),
+            Token::ReservedWord(ReservedWord::Nil) => ValueType::Nil,
+            _ => todo!(),
+        }
+    }
 
     pub fn parse_output(&self) -> String {
         match self {
-            Token::IdentifierOrReservedWord(s) => s.clone(),
+            Token::Identifier(s) => s.clone(),
             Token::NumberLiteral(s, has_dot) => number_literal_actual_value(s, *has_dot),
             Token::StringLiteral(s) => s.clone(),
             Token::Negation => String::from("!"),
@@ -211,16 +219,19 @@ impl Token {
             Token::GreaterThanOrEqual => String::from(">="),
             Token::Equal => String::from("=="),
             Token::Inequal => String::from("!="),
+            Token::ReservedWord(ReservedWord::True) => String::from("true"),
+            Token::ReservedWord(ReservedWord::False) => String::from("false"),
+            Token::ReservedWord(ReservedWord::Nil) => String::from("nil"),
             _ => String::new(),
         }
     }
 }
 
 pub enum ValueType {
-    Int,
-    Float,
-    Bool,
-    String,
+    Int(i64),
+    Float(f64),
+    Bool(bool),
+    String(String),
     Nil,
     Null,
 }
@@ -311,29 +322,30 @@ fn string_parser(s: &String) -> String {
     format!("STRING \"{}\" {}", s, s)
 }
 
-fn identifier_or_reserved_word_parser(s: &String) -> String {
+fn reserved_word_filter(s: String) -> Token {
     match s.as_str() {
-        "and" => "AND and null".to_string(),
-        "class" => "CLASS class null".to_string(),
-        "else" => "ELSE else null".to_string(),
-        "false" => "FALSE false null".to_string(),
-        "for" => "FOR for null".to_string(),
-        "fun" => "FUN fun null".to_string(),
-        "if" => "IF if null".to_string(),
-        "nil" => "NIL nil null".to_string(),
-        "or" => "OR or null".to_string(),
-        "print" => "PRINT print null".to_string(),
-        "return" => "RETURN return null".to_string(),
-        "super" => "SUPER super null".to_string(),
-        "this" => "THIS this null".to_string(),
-        "true" => "TRUE true null".to_string(),
-        "var" => "VAR var null".to_string(),
-        "while" => "WHILE while null".to_string(),
-        _ => format!("IDENTIFIER {} null", s),
+        "and" => Token::ReservedWord(ReservedWord::And),
+        "class" => Token::ReservedWord(ReservedWord::Class),
+        "else" => Token::ReservedWord(ReservedWord::Else),
+        "false" => Token::ReservedWord(ReservedWord::False),
+        "for" => Token::ReservedWord(ReservedWord::For),
+        "fun" => Token::ReservedWord(ReservedWord::Fun),
+        "if" => Token::ReservedWord(ReservedWord::If),
+        "nil" => Token::ReservedWord(ReservedWord::Nil),
+        "or" => Token::ReservedWord(ReservedWord::Or),
+        "print" => Token::ReservedWord(ReservedWord::Print),
+        "return" => Token::ReservedWord(ReservedWord::Return),
+        "super" => Token::ReservedWord(ReservedWord::Super),
+        "this" => Token::ReservedWord(ReservedWord::This),
+        "true" => Token::ReservedWord(ReservedWord::True),
+        "var" => Token::ReservedWord(ReservedWord::Var),
+        "while" => Token::ReservedWord(ReservedWord::While),
+        _ => Token::Identifier(s),
     }
 }
 
-enum ReservedWord {
+#[derive(PartialEq, Eq, Debug, Clone)]
+pub enum ReservedWord {
     And,
     Class,
     Else,
@@ -350,6 +362,29 @@ enum ReservedWord {
     True,
     Var,
     While,
+}
+
+impl std::fmt::Display for ReservedWord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ReservedWord::And => write!(f, "AND and null"),
+            ReservedWord::Class => write!(f, "CLASS class null"),
+            ReservedWord::Else => write!(f, "ELSE else null"),
+            ReservedWord::False => write!(f, "FALSE false null"),
+            ReservedWord::For => write!(f, "FOR for null"),
+            ReservedWord::Fun => write!(f, "FUN fun null"),
+            ReservedWord::If => write!(f, "IF if null"),
+            ReservedWord::Nil => write!(f, "NIL nil null"),
+            ReservedWord::Or => write!(f, "OR or null"),
+            ReservedWord::Print => write!(f, "PRINT print null"),
+            ReservedWord::Return => write!(f, "RETURN return null"),
+            ReservedWord::Super => write!(f, "SUPER super null"),
+            ReservedWord::This => write!(f, "THIS this null"),
+            ReservedWord::True => write!(f, "TRUE true null"),
+            ReservedWord::Var => write!(f, "VAR var null"),
+            ReservedWord::While => write!(f, "WHILE while null"),
+        }
+    }
 }
 
 fn single_token_helper(token: &Token, lexing_status: &LexingStatus, lexer: &mut Lexer) {
@@ -488,10 +523,7 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
                             lexing_status.kind = current_status_kind;
                         }
                         ref rest => {
-                            // lexer.tokens += &identifier_or_reserved_word_parser(s);
-                            lexer
-                                .tokens
-                                .push(Token::IdentifierOrReservedWord(mem::take(s)));
+                            lexer.tokens.push(reserved_word_filter(mem::take(s)));
                             match rest {
                                 Token::Quote => {
                                     lexing_status.kind =
@@ -560,7 +592,7 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
             }
         }
         LexingStatusKind::IdentifierOrReserved(s) => {
-            lexer.tokens.push(Token::IdentifierOrReservedWord(s));
+            lexer.tokens.push(reserved_word_filter(s));
         }
     }
     lexer.tokens.push(Token::Eof);
