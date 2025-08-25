@@ -24,7 +24,6 @@ impl Display for Expression {
 
 pub fn parser(file_contents: &str) -> i32 {
     let lexer = tokenizer(file_contents);
-    println!("{:?}", lexer.tokens);
 
     let expressions = pratt_parse(&mut lexer.tokens.iter().peekable(), 0.0).unwrap();
 
@@ -47,7 +46,7 @@ fn pratt_parse<'a>(
                 lhs
             }
             TokenKind::Minus | TokenKind::Unary => {
-                Expression::Operation(token.clone(), vec![pratt_parse(tokens, 0.0)?])
+                Expression::Operation(token.clone(), vec![pratt_parse(tokens, 100.0)?])
             }
             _ => return Err(1),
         },
@@ -62,11 +61,11 @@ fn pratt_parse<'a>(
                 _ => return Err(2),
             },
         };
-        tokens.next();
         let (l_bp, r_bp) = op.infix_bind_power();
-        if l_bp <= min_bp {
+        if l_bp < min_bp {
             break;
         }
+        tokens.next();
         let rhs = pratt_parse(tokens, r_bp)?;
         lhs = Expression::Operation(op.clone(), vec![lhs, rhs]);
     }

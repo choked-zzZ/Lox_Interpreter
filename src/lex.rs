@@ -182,6 +182,8 @@ impl Token {
             Token::StringLiteral(s) => s.clone(),
             Token::Negation => String::from("!"),
             Token::Minus => String::from("-"),
+            Token::Star => String::from("*"),
+            Token::Slash => String::from("/"),
             _ => String::new(),
         }
     }
