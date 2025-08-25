@@ -166,7 +166,9 @@ impl Token {
             | Token::LessThan
             | Token::LessThanOrEqual
             | Token::GreaterThan
-            | Token::GreaterThanOrEqual => TokenKind::Binary,
+            | Token::GreaterThanOrEqual
+            | Token::Equal
+            | Token::Inequal => TokenKind::Binary,
             Token::LParen => TokenKind::LParen,
             Token::RParen => TokenKind::RParen,
             _ => TokenKind::Atom,
@@ -199,6 +201,8 @@ impl Token {
             Token::LessThanOrEqual => String::from("<="),
             Token::GreaterThan => String::from(">"),
             Token::GreaterThanOrEqual => String::from(">="),
+            Token::Equal => String::from("=="),
+            Token::Inequal => String::from("!="),
             _ => String::new(),
         }
     }
