@@ -1,7 +1,7 @@
 use std::{fmt::Display, mem};
 
-struct Lexer {
-    tokens: Vec<Token>,
+pub struct Lexer {
+    pub tokens: Vec<Token>,
     errors: Vec<LexingError>,
 }
 
@@ -24,7 +24,7 @@ impl Lexer {
 }
 
 #[derive(PartialEq, Eq, Clone, Debug)]
-enum Token {
+pub enum Token {
     LParen,
     RParen,
     LBrace,
@@ -57,8 +57,7 @@ enum Token {
     NumberLiteral(String, bool),
     IdentifierOrReservedWord(String),
     Unexpected(char),
-    #[allow(clippy::upper_case_acronyms)]
-    EOF,
+    Eof,
 }
 
 impl From<char> for Token {
@@ -131,7 +130,7 @@ impl std::fmt::Display for Token {
             | Token::SmallLetter
             | Token::CapitalLetter
             | Token::Underscore => write!(f, ""),
-            Token::EOF => write!(f, "EOF  null"),
+            Token::Eof => write!(f, "EOF  null"),
         }
     }
 }
@@ -155,6 +154,37 @@ impl Token {
             Token::Assign | Token::Negation | Token::LessThan | Token::GreaterThan | Token::Slash
         )
     }
+
+    pub fn kind(&self) -> TokenKind {
+        match self {
+            Token::Eof => TokenKind::Eof,
+            Token::Negation => TokenKind::Unary,
+            Token::Plus | Token::Minus | Token::Star | Token::Slash => TokenKind::Binary,
+            _ => TokenKind::Atom,
+        }
+    }
+
+    pub fn infix_bind_power(&self) -> (f32, f32) {
+        match self {
+            Token::Plus | Token::Minus => (1.0, 1.1),
+            Token::Star | Token::Slash => (2.0, 2.1),
+            t => panic!("This is not a infix token: {t}"),
+        }
+    }
+
+    pub fn parse_output(&self) -> String {
+        match self {
+            Token::IdentifierOrReservedWord(s) => s.clone(),
+            _ => String::new(),
+        }
+    }
+}
+
+pub enum TokenKind {
+    Unary,
+    Binary,
+    Atom,
+    Eof,
 }
 
 #[derive(Debug)]
@@ -281,7 +311,7 @@ fn single_token_helper(token: &Token, lexing_status: &LexingStatus, lexer: &mut 
     }
 }
 
-pub fn tokenizer(file_contents: &str) -> i32 {
+pub fn tokenizer(file_contents: &str) -> Lexer {
     let mut lexer = Lexer::new();
     /* Error message will be flush immediately */
     // let mut lexing_error = String::new();
@@ -460,7 +490,13 @@ pub fn tokenizer(file_contents: &str) -> i32 {
             lexer.tokens.push(Token::IdentifierOrReservedWord(s));
         }
     }
-    lexer.tokens.push(Token::EOF);
+    lexer.tokens.push(Token::Eof);
+
+    lexer
+}
+
+pub fn lexical_analyze(file_contents: &str) -> i32 {
+    let lexer = tokenizer(file_contents);
 
     lexer.output();
 

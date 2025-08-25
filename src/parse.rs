@@ -1,0 +1,59 @@
+use crate::lex::*;
+use std::{fmt::Display, iter::Peekable};
+
+enum Expression {
+    Atom(Token),
+    Operation(Token, Vec<Expression>),
+}
+
+impl Display for Expression {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Expression::Atom(token) => write!(f, "{}", token.parse_output()),
+            Expression::Operation(op, exprs) => {
+                write!(f, "{} {} {}", op, exprs[0], exprs[1])
+            }
+        }
+    }
+}
+
+pub fn parser(file_contents: &str) -> i32 {
+    let lexer = tokenizer(file_contents);
+
+    let expressions = pratt_parse(&mut lexer.tokens.iter().peekable(), 0.0).unwrap();
+
+    println!("{expressions}");
+
+    0
+}
+
+fn pratt_parse<'a>(
+    tokens: &mut Peekable<impl Iterator<Item = &'a Token>>,
+    min_bp: f32,
+) -> Result<Expression, i32> {
+    let mut lhs = match tokens.next() {
+        None => unreachable!(),
+        Some(token) => match token.kind() {
+            TokenKind::Atom => Expression::Atom(token.clone()),
+            _ => return Err(1),
+        },
+    };
+    loop {
+        let op = match tokens.peek() {
+            None => unreachable!(),
+            Some(token) => match token.kind() {
+                TokenKind::Eof => break,
+                TokenKind::Binary => *token,
+                _ => return Err(2),
+            },
+        };
+        tokens.next();
+        let (l_bp, r_bp) = op.infix_bind_power();
+        if l_bp < min_bp {
+            break;
+        }
+        let rhs = pratt_parse(tokens, r_bp)?;
+        lhs = Expression::Operation(op.clone(), vec![lhs, rhs]);
+    }
+    Ok(lhs)
+}

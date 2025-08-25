@@ -4,6 +4,7 @@ use std::fs;
 pub mod lex;
 pub mod parse;
 use lex::*;
+use parse::*;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -22,9 +23,16 @@ fn main() {
                 String::new()
             });
 
-            tokenizer(&file_contents)
+            lexical_analyze(&file_contents)
         }
-        "parse" => 0,
+        "parse" => {
+            let file_contents = fs::read_to_string(filename).unwrap_or_else(|_| {
+                eprintln!("Failed to read file {}", filename);
+                String::new()
+            });
+
+            parser(&file_contents)
+        }
         _ => {
             eprintln!("Unknown command: {}", command);
             0
