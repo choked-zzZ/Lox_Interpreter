@@ -159,7 +159,8 @@ impl Token {
         match self {
             Token::Eof => TokenKind::Eof,
             Token::Negation => TokenKind::Unary,
-            Token::Plus | Token::Minus | Token::Star | Token::Slash => TokenKind::Binary,
+            Token::Minus => TokenKind::Minus,
+            Token::Plus | Token::Star | Token::Slash => TokenKind::Binary,
             Token::LParen => TokenKind::LParen,
             Token::RParen => TokenKind::RParen,
             _ => TokenKind::Atom,
@@ -179,6 +180,8 @@ impl Token {
             Token::IdentifierOrReservedWord(s) => s.clone(),
             Token::NumberLiteral(s, has_dot) => number_literal_actual_value(s, *has_dot),
             Token::StringLiteral(s) => s.clone(),
+            Token::Negation => String::from("!"),
+            Token::Minus => String::from("-"),
             _ => String::new(),
         }
     }
@@ -187,6 +190,7 @@ impl Token {
 pub enum TokenKind {
     Unary,
     Binary,
+    Minus,
     Atom,
     LParen,
     RParen,

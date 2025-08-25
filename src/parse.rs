@@ -1,6 +1,7 @@
 use crate::lex::*;
 use std::{fmt::Display, iter::Peekable};
 
+#[derive(Debug)]
 enum Expression {
     Atom(Token),
     Operation(Token, Vec<Expression>),
@@ -11,9 +12,11 @@ impl Display for Expression {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Expression::Atom(token) => write!(f, "{}", token.parse_output()),
-            Expression::Operation(op, exprs) => {
-                write!(f, "{} {} {}", op, exprs[0], exprs[1])
-            }
+            Expression::Operation(op, exprs) => match exprs.len() {
+                2 => write!(f, "({} {} {})", op.parse_output(), exprs[0], exprs[1]),
+                1 => write!(f, "({} {})", op.parse_output(), exprs[0]),
+                _ => unreachable!(),
+            },
             Expression::Group(expr) => write!(f, "(group {})", expr),
         }
     }
@@ -37,7 +40,14 @@ fn pratt_parse<'a>(
         None => unreachable!(),
         Some(token) => match token.kind() {
             TokenKind::Atom => Expression::Atom(token.clone()),
-            TokenKind::LParen => Expression::Group(Box::new(pratt_parse(tokens, 0.0)?)),
+            TokenKind::LParen => {
+                let lhs = Expression::Group(Box::new(pratt_parse(tokens, 0.0)?));
+                assert_eq!(*tokens.next().unwrap(), Token::RParen);
+                lhs
+            }
+            TokenKind::Minus | TokenKind::Unary => {
+                Expression::Operation(token.clone(), vec![pratt_parse(tokens, 0.0)?])
+            }
             _ => return Err(1),
         },
     };
