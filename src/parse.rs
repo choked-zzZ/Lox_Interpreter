@@ -37,6 +37,11 @@ impl Expression {
                 match exprs.len() {
                     // TODO: We will later implement this unary operation.
                     1 => match (op, exprs.next().unwrap().reduce()) {
+                        /* This handle the negation of an object.
+                         *
+                         * As a script language, only 'nil', 'null' and 'false' will be treat as
+                         * false, and other object will be treat as true.
+                         * */
                         (Token::Negation, token_value) => match token_value {
                             TokenValueType::Bool(bool) => TokenValueType::Bool(!bool),
                             TokenValueType::Nil | TokenValueType::Null => {
@@ -44,14 +49,17 @@ impl Expression {
                             }
                             _ => TokenValueType::Bool(false),
                         },
+
                         (Token::Minus, TokenValueType::Int(int)) => TokenValueType::Int(-int),
                         (Token::Minus, TokenValueType::Float(float)) => {
                             TokenValueType::Float(-float)
                         }
+                        // As for now, the other combination will be seen as illegal.
                         (op, result) => panic!("Illegal unary operation: {op} {result:?}"),
                     },
                     2 => todo!(),
-                    _ => todo!(),
+                    // We don't have ternary and other operation now.
+                    _ => unreachable!(),
                 }
             }
             Expression::Group(expr) => expr.reduce(),
