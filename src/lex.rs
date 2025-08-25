@@ -175,6 +175,7 @@ impl Token {
     pub fn parse_output(&self) -> String {
         match self {
             Token::IdentifierOrReservedWord(s) => s.clone(),
+            Token::NumberLiteral(s, has_dot) => number_literal_actual_value(s, *has_dot),
             _ => String::new(),
         }
     }
@@ -238,6 +239,12 @@ impl Display for LexingError {
 }
 
 fn number_parser(num_string: &String, has_dot: bool) -> String {
+    let actual_value = number_literal_actual_value(num_string, has_dot);
+    format!("NUMBER {} {}", num_string, actual_value)
+}
+
+#[allow(clippy::ptr_arg)]
+fn number_literal_actual_value(num_string: &String, has_dot: bool) -> String {
     let mut actual_value = num_string.clone();
     if !has_dot {
         actual_value.push_str(".0");
@@ -249,7 +256,7 @@ fn number_parser(num_string: &String, has_dot: bool) -> String {
             actual_value.push('0');
         }
     }
-    format!("NUMBER {} {}", num_string, actual_value)
+    actual_value
 }
 
 #[inline]
