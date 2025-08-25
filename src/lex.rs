@@ -160,6 +160,8 @@ impl Token {
             Token::Eof => TokenKind::Eof,
             Token::Negation => TokenKind::Unary,
             Token::Plus | Token::Minus | Token::Star | Token::Slash => TokenKind::Binary,
+            Token::LParen => TokenKind::LParen,
+            Token::RParen => TokenKind::RParen,
             _ => TokenKind::Atom,
         }
     }
@@ -186,6 +188,8 @@ pub enum TokenKind {
     Unary,
     Binary,
     Atom,
+    LParen,
+    RParen,
     Eof,
 }
 

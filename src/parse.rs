@@ -4,6 +4,7 @@ use std::{fmt::Display, iter::Peekable};
 enum Expression {
     Atom(Token),
     Operation(Token, Vec<Expression>),
+    Group(Box<Expression>),
 }
 
 impl Display for Expression {
@@ -13,6 +14,7 @@ impl Display for Expression {
             Expression::Operation(op, exprs) => {
                 write!(f, "{} {} {}", op, exprs[0], exprs[1])
             }
+            Expression::Group(expr) => write!(f, "(group {})", expr),
         }
     }
 }
@@ -35,6 +37,7 @@ fn pratt_parse<'a>(
         None => unreachable!(),
         Some(token) => match token.kind() {
             TokenKind::Atom => Expression::Atom(token.clone()),
+            TokenKind::LParen => Expression::Group(Box::new(pratt_parse(tokens, 0.0)?)),
             _ => return Err(1),
         },
     };
@@ -43,6 +46,7 @@ fn pratt_parse<'a>(
             None => unreachable!(),
             Some(token) => match token.kind() {
                 TokenKind::Eof => break,
+                TokenKind::RParen => break,
                 TokenKind::Binary => *token,
                 _ => return Err(2),
             },
