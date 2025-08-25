@@ -40,6 +40,7 @@ impl Expression {
                         (Token::Negation, TokenValueType::Bool(bool_val)) => {
                             TokenValueType::Bool(!bool_val)
                         }
+                        (Token::Negation, TokenValueType::Nil) => TokenValueType::Bool(true),
                         (Token::Minus, TokenValueType::Int(int)) => TokenValueType::Int(-int),
                         (Token::Minus, TokenValueType::Float(float)) => {
                             TokenValueType::Float(-float)
