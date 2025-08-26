@@ -12,21 +12,33 @@ pub fn interpret(file_contents: &str) -> i32 {
 fn statement_parser(lexer: Lexer) -> Result<(), i32> {
     let mut tokens = lexer.tokens.iter().peekable();
     loop {
-        let token = tokens.next().unwrap();
+        let token = *tokens.peek().unwrap();
         match token.kind() {
-            TokenKind::STMT => match token {
-                Token::ReservedWord(ReservedWord::Print) => {
-                    // pratt_parse(&mut tokens, 0.0)?.eval()?;
-                    if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
-                        expr.eval()?
-                    } else {
-                        return Err(65);
+            TokenKind::STMT => {
+                tokens.next();
+                match token {
+                    Token::ReservedWord(ReservedWord::Print) => {
+                        // pratt_parse(&mut tokens, 0.0)?.eval()?;
+                        if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
+                            expr.eval()?;
+                        } else {
+                            return Err(65);
+                        }
                     }
+                    _ => todo!(),
                 }
-                _ => todo!(),
-            },
+            }
             TokenKind::Eof => break,
-            _ => {}
+            TokenKind::Eol => {
+                tokens.next();
+            }
+            _ => {
+                if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
+                    expr.reduce()?;
+                } else {
+                    return Err(65);
+                }
+            }
         }
     }
     Ok(())

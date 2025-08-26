@@ -29,7 +29,7 @@ impl Display for Expression {
 }
 
 impl Expression {
-    fn reduce(self) -> Result<TokenValueType, i32> {
+    pub fn reduce(self) -> Result<TokenValueType, i32> {
         match self {
             Expression::Atom(token) => Ok(token.value_type()),
             Expression::Operation(op, exprs) => {
@@ -298,7 +298,10 @@ pub fn pratt_parse<'a>(
     min_bp: f32,
 ) -> Result<Expression, i32> {
     let mut lhs = match tokens.next() {
-        None => unreachable!(),
+        None => {
+            eprintln!("Token used out(EOF not found)");
+            unreachable!()
+        }
         Some(token) => match token.kind() {
             TokenKind::Atom => Expression::Atom(token.clone()),
             TokenKind::LParen => {
@@ -307,26 +310,37 @@ pub fn pratt_parse<'a>(
                     if *token == Token::RParen {
                         lhs
                     } else {
+                        eprintln!("Parenthesis not found");
                         return Err(5);
                     }
                 } else {
+                    eprintln!("Parenthesis not found at EOF");
                     return Err(1);
                 }
             }
             TokenKind::Minus | TokenKind::Unary => {
                 Expression::Operation(token.clone(), vec![pratt_parse(tokens, 100.0)?])
             }
-            _ => return Err(1),
+            _ => {
+                eprintln!("Not support operation");
+                return Err(1);
+            }
         },
     };
     loop {
         let op = match tokens.peek() {
             None => unreachable!(),
             Some(token) => match token.kind() {
-                TokenKind::Eof | TokenKind::Eol => break,
+                TokenKind::Eol => {
+                    // tokens.next();
+                    // println!("{:?}", tokens.peek());
+                    break;
+                }
+                TokenKind::Eof => break,
                 TokenKind::RParen => break,
                 TokenKind::Binary | TokenKind::Minus => *token,
                 _ => {
+                    eprintln!("Not support binary operation");
                     return Err(2);
                 }
             },

@@ -1,7 +1,4 @@
-()  #<|TAB|>{}
-@
-$
-+++
-// Let's Go!
-+++
-#
+(94 + 53 - 64) > (31 - 94) * 2;
+print !true;
+"bar" + "world" + "foo" == "barworldfoo";
+print !true;
