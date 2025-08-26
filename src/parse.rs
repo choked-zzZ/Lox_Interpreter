@@ -100,6 +100,9 @@ impl Expression {
                                 (TokenValueType::Float(float), TokenValueType::Int(int)) => {
                                     TokenValueType::Float((int as f64) + float)
                                 }
+                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
+                                    TokenValueType::String(s1 + s2.as_str())
+                                }
                                 (lhs, rhs) => {
                                     panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
                                 }
