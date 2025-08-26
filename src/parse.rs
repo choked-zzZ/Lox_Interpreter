@@ -131,9 +131,13 @@ impl Expression {
                                 (TokenValueType::Int(int), TokenValueType::Float(float)) => {
                                     TokenValueType::Bool((int as f64) < float)
                                 }
-                                (lhs, rhs) => {
-                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                                    TokenValueType::Bool(float1 < float2)
                                 }
+                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
+                                    TokenValueType::Bool(s1 < s2)
+                                }
+                                (_, _) => TokenValueType::Bool(false),
                             },
                             Token::LessThanOrEqual => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -145,9 +149,13 @@ impl Expression {
                                 (TokenValueType::Int(int), TokenValueType::Float(float)) => {
                                     TokenValueType::Bool((int as f64) <= float)
                                 }
-                                (lhs, rhs) => {
-                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                                    TokenValueType::Bool(float1 <= float2)
                                 }
+                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
+                                    TokenValueType::Bool(s1 <= s2)
+                                }
+                                (_, _) => TokenValueType::Bool(false),
                             },
                             Token::GreaterThan => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -159,9 +167,13 @@ impl Expression {
                                 (TokenValueType::Int(int), TokenValueType::Float(float)) => {
                                     TokenValueType::Bool((int as f64) > float)
                                 }
-                                (lhs, rhs) => {
-                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                                    TokenValueType::Bool(float1 > float2)
                                 }
+                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
+                                    TokenValueType::Bool(s1 > s2)
+                                }
+                                (_, _) => TokenValueType::Bool(false),
                             },
                             Token::GreaterThanOrEqual => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -173,9 +185,49 @@ impl Expression {
                                 (TokenValueType::Int(int), TokenValueType::Float(float)) => {
                                     TokenValueType::Bool((int as f64) >= float)
                                 }
-                                (lhs, rhs) => {
-                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                                    TokenValueType::Bool(float1 >= float2)
                                 }
+                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
+                                    TokenValueType::Bool(s1 >= s2)
+                                }
+                                (_, _) => TokenValueType::Bool(false),
+                            },
+                            Token::Equal => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    TokenValueType::Bool(int1 == int2)
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                    TokenValueType::Bool(float == (int as f64))
+                                }
+                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                                    TokenValueType::Bool((int as f64) == float)
+                                }
+                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                                    TokenValueType::Bool(float1 == float2)
+                                }
+                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
+                                    TokenValueType::Bool(s1 == s2)
+                                }
+                                (_, _) => TokenValueType::Bool(false),
+                            },
+                            Token::Inequal => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    TokenValueType::Bool(int1 != int2)
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                    TokenValueType::Bool(float != (int as f64))
+                                }
+                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                                    TokenValueType::Bool((int as f64) != float)
+                                }
+                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                                    TokenValueType::Bool(float1 != float2)
+                                }
+                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
+                                    TokenValueType::Bool(s1 != s2)
+                                }
+                                (_, _) => TokenValueType::Bool(false),
                             },
                             op => panic!("Illegal binary operation: {lhs:?} {op} {rhs:?}"),
                         }
