@@ -204,6 +204,9 @@ impl Expression {
                                 (_, _) => Err(70),
                             },
                             Token::Equal => match (lhs, rhs) {
+                                (TokenValueType::Bool(bool1), TokenValueType::Bool(bool2)) => {
+                                    Ok(TokenValueType::Bool(bool1 == bool2))
+                                }
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
                                     Ok(TokenValueType::Bool(int1 == int2))
                                 }
@@ -222,6 +225,9 @@ impl Expression {
                                 (_, _) => Ok(TokenValueType::Bool(false)),
                             },
                             Token::Inequal => match (lhs, rhs) {
+                                (TokenValueType::Bool(bool1), TokenValueType::Bool(bool2)) => {
+                                    Ok(TokenValueType::Bool(bool1 != bool2))
+                                }
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
                                     Ok(TokenValueType::Bool(int1 != int2))
                                 }

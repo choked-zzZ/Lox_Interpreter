@@ -289,6 +289,7 @@ enum LexingStatusKind {
     NumberLiteral(String, bool),
     IdentifierOrReserved(String),
     Normal,
+    Comment,
 }
 
 enum LexingError {
@@ -407,7 +408,8 @@ fn single_token_helper(token: &Token, lexing_status: &LexingStatus, lexer: &mut 
         LexingStatusKind::Await(_)
         | LexingStatusKind::IdentifierOrReserved(_)
         | LexingStatusKind::StringLiteral(_, _)
-        | LexingStatusKind::NumberLiteral(_, _) => return,
+        | LexingStatusKind::NumberLiteral(_, _)
+        | LexingStatusKind::Comment => return,
         _ => {}
     }
     match token {
@@ -439,15 +441,11 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
     /* Error message will be flush immediately */
     // let mut lexing_error = String::new();
     let mut lexing_status = LexingStatus::new();
-    let mut line_no = 1;
     if !file_contents.is_empty() {
         for (chr, mut token) in file_contents.chars().map(|c| (c, Token::from(c))) {
-            if token == Token::Newline {
-                line_no += 1;
-            }
-            // for (line_no, line_content) in file_contents.lines().enumerate() {
-            //     lexing_status.line_no = line_no + 1;
-            //     for (chr, mut token) in line_content.chars().map(|c| (c, Token::from(c))) {
+            // Activate this line of code to debug.
+            // println!("{:?} {} {}", lexing_status, chr, token);
+
             /* Status Jumping
              * Till now we have four different state.
              * They can convert to each other in certain condition
@@ -483,8 +481,10 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
                             .push(Token::NumberLiteral(mem::take(s), *has_dot));
                         match rest {
                             Token::Quote => {
-                                lexing_status.kind =
-                                    LexingStatusKind::StringLiteral(line_no, String::new());
+                                lexing_status.kind = LexingStatusKind::StringLiteral(
+                                    lexing_status.line_no,
+                                    String::new(),
+                                );
                             }
                             Token::Number => {
                                 unreachable!()
@@ -507,14 +507,17 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
                     if let Ok(combined_token) = token.combine(ahead) {
                         token = combined_token;
                         if token == Token::Comment {
-                            break;
+                            lexing_status.kind = LexingStatusKind::Comment;
+                            continue;
                         }
                     } else {
                         single_token_helper(ahead, &lexing_status, &mut lexer);
                         match token {
                             Token::Quote => {
-                                lexing_status.kind =
-                                    LexingStatusKind::StringLiteral(line_no, String::new());
+                                lexing_status.kind = LexingStatusKind::StringLiteral(
+                                    lexing_status.line_no,
+                                    String::new(),
+                                );
                             }
                             Token::Number => {
                                 lexing_status.kind =
@@ -546,8 +549,10 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
                         lexer.tokens.push(reserved_word_filter(mem::take(s)));
                         match rest {
                             Token::Quote => {
-                                lexing_status.kind =
-                                    LexingStatusKind::StringLiteral(line_no, String::new());
+                                lexing_status.kind = LexingStatusKind::StringLiteral(
+                                    lexing_status.line_no,
+                                    String::new(),
+                                );
                             }
                             Token::Number => {
                                 unreachable!()
@@ -568,7 +573,7 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
                 LexingStatusKind::Normal => match token {
                     Token::Quote => {
                         lexing_status.kind =
-                            LexingStatusKind::StringLiteral(line_no, String::new());
+                            LexingStatusKind::StringLiteral(lexing_status.line_no, String::new());
                     }
                     Token::Number => {
                         lexing_status.kind =
@@ -586,16 +591,21 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
                         }
                     }
                 },
+                LexingStatusKind::Comment => lexing_status.kind = LexingStatusKind::Comment,
             }
             single_token_helper(&token, &lexing_status, &mut lexer);
+            if token == Token::Newline {
+                lexing_status.line_no += 1;
+                if lexing_status.kind == LexingStatusKind::Comment {
+                    lexing_status.kind = LexingStatusKind::Normal;
+                }
+            }
         }
     }
     let eof_status_kind = mem::replace(&mut lexing_status.kind, LexingStatusKind::Normal);
     match eof_status_kind {
         LexingStatusKind::StringLiteral(line_no, _) => {
-            lexer
-                .errors
-                .push(LexingError::UnterminatedString(line_no + 1));
+            lexer.errors.push(LexingError::UnterminatedString(line_no));
         }
         LexingStatusKind::Await(ref ahead) => {
             single_token_helper(ahead, &lexing_status, &mut lexer)
@@ -613,6 +623,7 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
         LexingStatusKind::IdentifierOrReserved(s) => {
             lexer.tokens.push(reserved_word_filter(s));
         }
+        LexingStatusKind::Comment => {}
     }
     lexer.tokens.push(Token::Eof);
 
