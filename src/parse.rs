@@ -121,6 +121,62 @@ impl Expression {
                                     panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
                                 }
                             },
+                            Token::LessThan => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    TokenValueType::Bool(int1 < int2)
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                    TokenValueType::Bool(float < (int as f64))
+                                }
+                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                                    TokenValueType::Bool((int as f64) < float)
+                                }
+                                (lhs, rhs) => {
+                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                }
+                            },
+                            Token::LessThanOrEqual => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    TokenValueType::Bool(int1 <= int2)
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                    TokenValueType::Bool(float <= (int as f64))
+                                }
+                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                                    TokenValueType::Bool((int as f64) <= float)
+                                }
+                                (lhs, rhs) => {
+                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                }
+                            },
+                            Token::GreaterThan => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    TokenValueType::Bool(int1 > int2)
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                    TokenValueType::Bool(float > (int as f64))
+                                }
+                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                                    TokenValueType::Bool((int as f64) > float)
+                                }
+                                (lhs, rhs) => {
+                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                }
+                            },
+                            Token::GreaterThanOrEqual => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    TokenValueType::Bool(int1 >= int2)
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                    TokenValueType::Bool(float >= (int as f64))
+                                }
+                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                                    TokenValueType::Bool((int as f64) >= float)
+                                }
+                                (lhs, rhs) => {
+                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                }
+                            },
                             op => panic!("Illegal binary operation: {lhs:?} {op} {rhs:?}"),
                         }
                     }
