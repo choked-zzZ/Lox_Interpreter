@@ -84,7 +84,7 @@ impl Expression {
                                     eprintln!(
                                         "Unsupported under the operator {op}: {lhs:?} {rhs:?}"
                                     );
-                                    Err(2) // Error code for unsupported binary operation
+                                    Err(70) // Error code for unsupported binary operation
                                 }
                             },
                             Token::Slash => match (lhs, rhs) {
@@ -105,7 +105,7 @@ impl Expression {
                                     eprintln!(
                                         "Unsupported under the operator {op}: {lhs:?} {rhs:?}"
                                     );
-                                    Err(2)
+                                    Err(70)
                                 }
                             },
                             Token::Plus => match (lhs, rhs) {
