@@ -35,7 +35,7 @@ impl Expression {
             Expression::Operation(op, exprs) => {
                 let mut exprs = exprs.into_iter();
                 match exprs.len() {
-                    // TODO: We will later implement this unary operation.
+                    // We will match all the unary operation in this arm.
                     1 => match (op, exprs.next().unwrap().reduce()) {
                         /* This handle the negation of an object.
                          *
@@ -57,7 +57,45 @@ impl Expression {
                         // As for now, the other combination will be seen as illegal.
                         (op, result) => panic!("Illegal unary operation: {op} {result:?}"),
                     },
-                    2 => todo!(),
+
+                    //  We will match the binary operation in this arm.
+                    2 => {
+                        let lhs = exprs.next().unwrap().reduce();
+                        let rhs = exprs.next().unwrap().reduce();
+                        match op {
+                            Token::Star => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    TokenValueType::Int(int1 * int2)
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int))
+                                | (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                                    TokenValueType::Float(float * (int as f64))
+                                }
+                                (lhs, rhs) => {
+                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                }
+                            },
+                            Token::Slash => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    if int1 % int2 == 0 {
+                                        TokenValueType::Int(int1 / int2)
+                                    } else {
+                                        TokenValueType::Float((int1 as f64) / (int2 as f64))
+                                    }
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                    TokenValueType::Float(float / (int as f64))
+                                }
+                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                                    TokenValueType::Float((int as f64) / float)
+                                }
+                                (lhs, rhs) => {
+                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                }
+                            },
+                            op => panic!("Illegal binary operation: {lhs:?} {op} {rhs:?}"),
+                        }
+                    }
                     // We don't have ternary and other operation now.
                     _ => unreachable!(),
                 }
