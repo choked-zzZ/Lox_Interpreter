@@ -93,6 +93,31 @@ impl Expression {
                                     panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
                                 }
                             },
+                            Token::Plus => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    TokenValueType::Int(int1 + int2)
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                    TokenValueType::Float((int as f64) + float)
+                                }
+                                (lhs, rhs) => {
+                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                }
+                            },
+                            Token::Minus => match (lhs, rhs) {
+                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                    TokenValueType::Int(int1 - int2)
+                                }
+                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                    TokenValueType::Float(float - (int as f64))
+                                }
+                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                                    TokenValueType::Float((int as f64) - float)
+                                }
+                                (lhs, rhs) => {
+                                    panic!("Unsupported under the operator {op}: {lhs:?} {rhs:?}")
+                                }
+                            },
                             op => panic!("Illegal binary operation: {lhs:?} {op} {rhs:?}"),
                         }
                     }
