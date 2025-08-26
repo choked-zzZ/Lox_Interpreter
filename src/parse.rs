@@ -156,10 +156,7 @@ impl Expression {
                                 (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
                                     Ok(TokenValueType::Bool(float1 < float2))
                                 }
-                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
-                                    Ok(TokenValueType::Bool(s1 < s2))
-                                }
-                                (_, _) => Ok(TokenValueType::Bool(false)),
+                                (_, _) => Err(70),
                             },
                             Token::LessThanOrEqual => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -174,10 +171,7 @@ impl Expression {
                                 (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
                                     Ok(TokenValueType::Bool(float1 <= float2))
                                 }
-                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
-                                    Ok(TokenValueType::Bool(s1 <= s2))
-                                }
-                                (_, _) => Ok(TokenValueType::Bool(false)),
+                                (_, _) => Err(70),
                             },
                             Token::GreaterThan => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -192,10 +186,7 @@ impl Expression {
                                 (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
                                     Ok(TokenValueType::Bool(float1 > float2))
                                 }
-                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
-                                    Ok(TokenValueType::Bool(s1 > s2))
-                                }
-                                (_, _) => Ok(TokenValueType::Bool(false)),
+                                (_, _) => Err(70),
                             },
                             Token::GreaterThanOrEqual => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -210,10 +201,7 @@ impl Expression {
                                 (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
                                     Ok(TokenValueType::Bool(float1 >= float2))
                                 }
-                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
-                                    Ok(TokenValueType::Bool(s1 >= s2))
-                                }
-                                (_, _) => Ok(TokenValueType::Bool(false)),
+                                (_, _) => Err(70),
                             },
                             Token::Equal => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
