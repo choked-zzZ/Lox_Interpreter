@@ -278,11 +278,12 @@ impl Expression {
 pub fn token_parse(file_contents: &str) -> i32 {
     let lexer = tokenizer(file_contents);
 
-    if let Ok(expressions) = pratt_parse(&mut lexer.tokens.iter().peekable(), 0.0) {
-        println!("{expressions}");
-        0
-    } else {
-        65
+    match pratt_parse(&mut lexer.tokens.iter().peekable(), 0.0) {
+        Ok(expressions) => {
+            println!("{expressions}");
+            0
+        }
+        Err(_) => 65,
     }
 }
 
@@ -316,7 +317,7 @@ pub fn pratt_parse<'a>(
         let op = match tokens.peek() {
             None => unreachable!(),
             Some(token) => match token.kind() {
-                TokenKind::Eof => break,
+                TokenKind::Eof | TokenKind::Eol => break,
                 TokenKind::RParen => break,
                 TokenKind::Binary | TokenKind::Minus => *token,
                 _ => {

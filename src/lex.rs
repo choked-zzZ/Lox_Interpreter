@@ -166,6 +166,7 @@ impl Token {
             Token::Eof => TokenKind::Eof,
             Token::Negation => TokenKind::Unary,
             Token::Minus => TokenKind::Minus,
+            Token::Semicolon => TokenKind::Eol,
             Token::Plus
             | Token::Star
             | Token::Slash
@@ -177,6 +178,7 @@ impl Token {
             | Token::Inequal => TokenKind::Binary,
             Token::LParen => TokenKind::LParen,
             Token::RParen => TokenKind::RParen,
+            Token::ReservedWord(ReservedWord::Print) => TokenKind::STMT,
             _ => TokenKind::Atom,
         }
     }
@@ -254,6 +256,8 @@ pub enum TokenKind {
     Atom,
     LParen,
     RParen,
+    STMT,
+    Eol,
     Eof,
 }
 
