@@ -112,7 +112,8 @@ impl Expression {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
                                     Ok(TokenValueType::Int(int1 + int2))
                                 }
-                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                                (TokenValueType::Float(float), TokenValueType::Int(int))
+                                | (TokenValueType::Int(int), TokenValueType::Float(float)) => {
                                     Ok(TokenValueType::Float((int as f64) + float))
                                 }
                                 (TokenValueType::String(s1), TokenValueType::String(s2)) => {
@@ -122,7 +123,7 @@ impl Expression {
                                     eprintln!(
                                         "Unsupported under the operator {op}: {lhs:?} {rhs:?}"
                                     );
-                                    Err(2)
+                                    Err(70)
                                 }
                             },
                             Token::Minus => match (lhs, rhs) {
@@ -139,7 +140,7 @@ impl Expression {
                                     eprintln!(
                                         "Unsupported under the operator {op}: {lhs:?} {rhs:?}"
                                     );
-                                    Err(2)
+                                    Err(70)
                                 }
                             },
                             Token::LessThan => match (lhs, rhs) {
