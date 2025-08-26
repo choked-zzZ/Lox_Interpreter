@@ -439,151 +439,155 @@ pub fn tokenizer(file_contents: &str) -> Lexer {
     /* Error message will be flush immediately */
     // let mut lexing_error = String::new();
     let mut lexing_status = LexingStatus::new();
+    let mut line_no = 1;
     if !file_contents.is_empty() {
-        for (line_no, line_content) in file_contents.lines().enumerate() {
-            lexing_status.line_no = line_no + 1;
-            for (chr, mut token) in line_content.chars().map(|c| (c, Token::from(c))) {
-                /* Status Jumping
-                 * Till now we have four different state.
-                 * They can convert to each other in certain condition
-                 * We can FIRST do the status switching
-                 * And THEN lexing the actual Token */
-                let mut current_status_kind =
-                    mem::replace(&mut lexing_status.kind, LexingStatusKind::Normal);
-                match &mut current_status_kind {
-                    LexingStatusKind::StringLiteral(_, s) => {
-                        if token == Token::Quote {
-                            lexer.tokens.push(Token::StringLiteral(mem::take(s)));
-                        } else {
-                            s.push(chr);
-                            lexing_status.kind = current_status_kind;
-                        }
+        for (chr, mut token) in file_contents.chars().map(|c| (c, Token::from(c))) {
+            if token == Token::Newline {
+                line_no += 1;
+            }
+            // for (line_no, line_content) in file_contents.lines().enumerate() {
+            //     lexing_status.line_no = line_no + 1;
+            //     for (chr, mut token) in line_content.chars().map(|c| (c, Token::from(c))) {
+            /* Status Jumping
+             * Till now we have four different state.
+             * They can convert to each other in certain condition
+             * We can FIRST do the status switching
+             * And THEN lexing the actual Token */
+            let mut current_status_kind =
+                mem::replace(&mut lexing_status.kind, LexingStatusKind::Normal);
+            match &mut current_status_kind {
+                LexingStatusKind::StringLiteral(_, s) => {
+                    if token == Token::Quote {
+                        lexer.tokens.push(Token::StringLiteral(mem::take(s)));
+                    } else {
+                        s.push(chr);
+                        lexing_status.kind = current_status_kind;
+                    }
+                    continue;
+                }
+                LexingStatusKind::NumberLiteral(s, has_dot) => match token {
+                    Token::Dot => {
+                        *has_dot = true;
+                        s.push(chr);
+                        lexing_status.kind = current_status_kind;
                         continue;
                     }
-                    LexingStatusKind::NumberLiteral(s, has_dot) => match token {
-                        Token::Dot => {
-                            *has_dot = true;
-                            s.push(chr);
-                            lexing_status.kind = current_status_kind;
-                            continue;
-                        }
-                        Token::Number => {
-                            s.push(chr);
-                            lexing_status.kind = current_status_kind;
-                            continue;
-                        }
-                        ref rest => {
-                            lexer
-                                .tokens
-                                .push(Token::NumberLiteral(mem::take(s), *has_dot));
-                            match rest {
-                                Token::Quote => {
-                                    lexing_status.kind =
-                                        LexingStatusKind::StringLiteral(line_no, String::new());
-                                }
-                                Token::Number => {
-                                    unreachable!()
-                                }
-                                Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
-                                    lexing_status.kind =
-                                        LexingStatusKind::IdentifierOrReserved(String::from(chr));
-                                }
-                                rest => {
-                                    if rest.can_lead() {
-                                        lexing_status.kind = LexingStatusKind::Await(rest.clone());
-                                    } else {
-                                        lexing_status.kind = LexingStatusKind::Normal;
-                                    }
-                                }
+                    Token::Number => {
+                        s.push(chr);
+                        lexing_status.kind = current_status_kind;
+                        continue;
+                    }
+                    ref rest => {
+                        lexer
+                            .tokens
+                            .push(Token::NumberLiteral(mem::take(s), *has_dot));
+                        match rest {
+                            Token::Quote => {
+                                lexing_status.kind =
+                                    LexingStatusKind::StringLiteral(line_no, String::new());
                             }
-                        }
-                    },
-                    LexingStatusKind::Await(ahead) => {
-                        if let Ok(combined_token) = token.combine(ahead) {
-                            token = combined_token;
-                            if token == Token::Comment {
-                                break;
+                            Token::Number => {
+                                unreachable!()
                             }
-                        } else {
-                            single_token_helper(ahead, &lexing_status, &mut lexer);
-                            match token {
-                                Token::Quote => {
-                                    lexing_status.kind =
-                                        LexingStatusKind::StringLiteral(line_no, String::new());
-                                }
-                                Token::Number => {
-                                    lexing_status.kind =
-                                        LexingStatusKind::NumberLiteral(String::from(chr), false);
-                                }
-                                Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
-                                    lexing_status.kind =
-                                        LexingStatusKind::IdentifierOrReserved(String::from(chr));
-                                }
-                                ref rest => {
-                                    if rest.can_lead() {
-                                        lexing_status.kind = LexingStatusKind::Await(rest.clone());
-                                    } else {
-                                        lexing_status.kind = LexingStatusKind::Normal;
-                                    }
+                            Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
+                                lexing_status.kind =
+                                    LexingStatusKind::IdentifierOrReserved(String::from(chr));
+                            }
+                            rest => {
+                                if rest.can_lead() {
+                                    lexing_status.kind = LexingStatusKind::Await(rest.clone());
+                                } else {
+                                    lexing_status.kind = LexingStatusKind::Normal;
                                 }
                             }
                         }
                     }
-                    LexingStatusKind::IdentifierOrReserved(s) => match token {
-                        Token::SmallLetter
-                        | Token::CapitalLetter
-                        | Token::Underscore
-                        | Token::Number => {
-                            s.push(chr);
-                            lexing_status.kind = current_status_kind;
+                },
+                LexingStatusKind::Await(ahead) => {
+                    if let Ok(combined_token) = token.combine(ahead) {
+                        token = combined_token;
+                        if token == Token::Comment {
+                            break;
                         }
-                        ref rest => {
-                            lexer.tokens.push(reserved_word_filter(mem::take(s)));
-                            match rest {
-                                Token::Quote => {
-                                    lexing_status.kind =
-                                        LexingStatusKind::StringLiteral(line_no, String::new());
-                                }
-                                Token::Number => {
-                                    unreachable!()
-                                }
-                                Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
-                                    unreachable!()
-                                }
-                                rest => {
-                                    if rest.can_lead() {
-                                        lexing_status.kind = LexingStatusKind::Await(rest.clone());
-                                    } else {
-                                        lexing_status.kind = LexingStatusKind::Normal;
-                                    }
+                    } else {
+                        single_token_helper(ahead, &lexing_status, &mut lexer);
+                        match token {
+                            Token::Quote => {
+                                lexing_status.kind =
+                                    LexingStatusKind::StringLiteral(line_no, String::new());
+                            }
+                            Token::Number => {
+                                lexing_status.kind =
+                                    LexingStatusKind::NumberLiteral(String::from(chr), false);
+                            }
+                            Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
+                                lexing_status.kind =
+                                    LexingStatusKind::IdentifierOrReserved(String::from(chr));
+                            }
+                            ref rest => {
+                                if rest.can_lead() {
+                                    lexing_status.kind = LexingStatusKind::Await(rest.clone());
+                                } else {
+                                    lexing_status.kind = LexingStatusKind::Normal;
                                 }
                             }
                         }
-                    },
-                    LexingStatusKind::Normal => match token {
-                        Token::Quote => {
-                            lexing_status.kind =
-                                LexingStatusKind::StringLiteral(line_no, String::new());
-                        }
-                        Token::Number => {
-                            lexing_status.kind =
-                                LexingStatusKind::NumberLiteral(String::from(chr), false);
-                        }
-                        Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
-                            lexing_status.kind =
-                                LexingStatusKind::IdentifierOrReserved(String::from(chr));
-                        }
-                        ref rest => {
-                            if rest.can_lead() {
-                                lexing_status.kind = LexingStatusKind::Await(rest.clone());
-                            } else {
-                                lexing_status.kind = LexingStatusKind::Normal;
-                            }
-                        }
-                    },
+                    }
                 }
-                single_token_helper(&token, &lexing_status, &mut lexer);
+                LexingStatusKind::IdentifierOrReserved(s) => match token {
+                    Token::SmallLetter
+                    | Token::CapitalLetter
+                    | Token::Underscore
+                    | Token::Number => {
+                        s.push(chr);
+                        lexing_status.kind = current_status_kind;
+                    }
+                    ref rest => {
+                        lexer.tokens.push(reserved_word_filter(mem::take(s)));
+                        match rest {
+                            Token::Quote => {
+                                lexing_status.kind =
+                                    LexingStatusKind::StringLiteral(line_no, String::new());
+                            }
+                            Token::Number => {
+                                unreachable!()
+                            }
+                            Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
+                                unreachable!()
+                            }
+                            rest => {
+                                if rest.can_lead() {
+                                    lexing_status.kind = LexingStatusKind::Await(rest.clone());
+                                } else {
+                                    lexing_status.kind = LexingStatusKind::Normal;
+                                }
+                            }
+                        }
+                    }
+                },
+                LexingStatusKind::Normal => match token {
+                    Token::Quote => {
+                        lexing_status.kind =
+                            LexingStatusKind::StringLiteral(line_no, String::new());
+                    }
+                    Token::Number => {
+                        lexing_status.kind =
+                            LexingStatusKind::NumberLiteral(String::from(chr), false);
+                    }
+                    Token::SmallLetter | Token::CapitalLetter | Token::Underscore => {
+                        lexing_status.kind =
+                            LexingStatusKind::IdentifierOrReserved(String::from(chr));
+                    }
+                    ref rest => {
+                        if rest.can_lead() {
+                            lexing_status.kind = LexingStatusKind::Await(rest.clone());
+                        } else {
+                            lexing_status.kind = LexingStatusKind::Normal;
+                        }
+                    }
+                },
             }
+            single_token_helper(&token, &lexing_status, &mut lexer);
         }
     }
     let eof_status_kind = mem::replace(&mut lexing_status.kind, LexingStatusKind::Normal);

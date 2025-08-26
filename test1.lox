@@ -1,1 +1,8 @@
-"world
+print "hello" + "quz" + "baz";
+print 48 - 45;
+print "baz" == "foo";
+
+print "36
+36
+36
+";
