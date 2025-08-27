@@ -52,27 +52,11 @@ impl Expression {
                             stack_frames.insert(var_name.clone(), TokenValueType::Nil);
                         }
                         Ok(token.value_type())
-                        // if let Some(tvt) = frame.get(var_name) {
-                        //     Ok(token.value_type())
-                        // } else {
-                        // }
-                        // Ok(frame
-                        //     .entry(var_name.clone())
-                        //     .or_insert(TokenValueType::Nil)
-                        //     .to_owned())
                     } else if let Some(tvt) = stack_frames.get(var_name) {
                         Ok(tvt.clone())
                     } else {
                         Ok(token.value_type())
                     }
-                    // if let Some(tvt) = frame.get(var_name) {
-                    //     Ok(tvt.clone())
-                    // } else {
-                    //     if *stmt == STMT::Var {
-                    //         frame.insert(var_name.clone(), TokenValueType::Nil);
-                    //     }
-                    //     Ok(token.value_type())
-                    // }
                 }
                 _ => Ok(token.value_type()),
             },
@@ -308,7 +292,12 @@ impl Expression {
                                 (TokenValueType::Identifier(var_name), rhs) => {
                                     // let var_name = exprs.next().unwrap().get_variable_name()?;
                                     // println!("{var_name}");
-                                    stack_frames.insert(var_name.clone(), rhs.clone());
+                                    match stmt {
+                                        STMT::Var => {
+                                            stack_frames.insert(var_name.clone(), rhs.clone())
+                                        }
+                                        _ => stack_frames.modify(&var_name, rhs.clone())?,
+                                    }
                                     //     frame.insert(var_name, rhs);
                                     //     Ok(TokenValueType::Null)
                                     Ok(rhs)

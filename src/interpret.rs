@@ -45,6 +45,15 @@ impl StackFrames {
         self.frames.last_mut().unwrap().insert(k, v);
     }
 
+    pub fn modify(&mut self, k: &String, v: TokenValueType) -> Result<(), i32> {
+        self.frames
+            .iter_mut()
+            .rev()
+            .find_map(|c| c.get_mut(k))
+            .map(|original_val| *original_val = v)
+            .ok_or(70)
+    }
+
     fn new_frames(&mut self) {
         self.frames.push(HashMap::new());
     }
