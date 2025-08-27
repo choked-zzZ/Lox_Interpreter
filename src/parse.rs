@@ -118,7 +118,11 @@ impl Expression {
                         //     let rhs = exprs.next().unwrap().reduce(frame)?;
                         //     frame.insert(var_name.clone(), rhs);
                         // }
-                        let lhs = exprs.next().unwrap().reduce(frame, stmt)?;
+                        // let lhs = exprs.next().unwrap().reduce(frame, stmt)?;
+                        let lhs = match op {
+                            Token::Assign => exprs.next().unwrap().reduce(frame, &STMT::Var)?,
+                            _ => exprs.next().unwrap().reduce(frame, stmt)?,
+                        };
                         let rhs = exprs.next().unwrap().reduce(frame, &STMT::None)?;
                         match op {
                             Token::Star => match (lhs, rhs) {

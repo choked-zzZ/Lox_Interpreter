@@ -1,4 +1,3 @@
-var baz = "bas";
-print baz;
-var baz = "baz";
-print baz;
+var hello;
+hello = 1;
+print hello;
