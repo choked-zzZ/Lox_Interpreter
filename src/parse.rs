@@ -323,7 +323,10 @@ impl Expression {
                     TokenValueType::Float(float) => println!("{float}"),
                     TokenValueType::Bool(bool) => println!("{bool}"),
                     TokenValueType::String(s) => println!("{s}"),
-                    TokenValueType::Nil => println!("nil"),
+                    TokenValueType::Nil => {
+                        eprintln!("Undefined variable \'{var_name}\'.");
+                        return Err(70);
+                    }
                     TokenValueType::Null => {}
                     TokenValueType::Identifier(_) => unreachable!(),
                 }
