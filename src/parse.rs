@@ -1,6 +1,6 @@
 use crate::interpret::*;
 use crate::lex::*;
-use std::{collections::HashMap, fmt::Display, iter::Peekable};
+use std::{fmt::Display, iter::Peekable};
 
 #[derive(Debug)]
 pub enum Expression {
@@ -40,7 +40,7 @@ impl Expression {
 
     pub fn reduce(
         self,
-        frame: &mut HashMap<String, TokenValueType>,
+        stack_frames: &mut StackFrames,
         stmt: &STMT,
     ) -> Result<TokenValueType, i32> {
         match self {
@@ -48,8 +48,8 @@ impl Expression {
             Expression::Atom(token) => match token {
                 Token::Identifier(ref var_name) => {
                     if stmt == &STMT::Var {
-                        if frame.get(var_name).is_none() {
-                            frame.insert(var_name.clone(), TokenValueType::Nil);
+                        if stack_frames.get(var_name).is_none() {
+                            stack_frames.insert(var_name.clone(), TokenValueType::Nil);
                         }
                         Ok(token.value_type())
                         // if let Some(tvt) = frame.get(var_name) {
@@ -60,7 +60,7 @@ impl Expression {
                         //     .entry(var_name.clone())
                         //     .or_insert(TokenValueType::Nil)
                         //     .to_owned())
-                    } else if let Some(tvt) = frame.get(var_name) {
+                    } else if let Some(tvt) = stack_frames.get(var_name) {
                         Ok(tvt.clone())
                     } else {
                         Ok(token.value_type())
@@ -81,7 +81,7 @@ impl Expression {
                 match exprs.len() {
                     // We will match all the unary operation in this arm.
                     1 => {
-                        let value = exprs.next().unwrap().reduce(frame, stmt)?;
+                        let value = exprs.next().unwrap().reduce(stack_frames, stmt)?;
                         match (op, value) {
                             /* This handle the negation of an object.
                              *
@@ -120,10 +120,12 @@ impl Expression {
                         // }
                         // let lhs = exprs.next().unwrap().reduce(frame, stmt)?;
                         let lhs = match op {
-                            Token::Assign => exprs.next().unwrap().reduce(frame, &STMT::Var)?,
-                            _ => exprs.next().unwrap().reduce(frame, stmt)?,
+                            Token::Assign => {
+                                exprs.next().unwrap().reduce(stack_frames, &STMT::Var)?
+                            }
+                            _ => exprs.next().unwrap().reduce(stack_frames, stmt)?,
                         };
-                        let rhs = exprs.next().unwrap().reduce(frame, &STMT::None)?;
+                        let rhs = exprs.next().unwrap().reduce(stack_frames, &STMT::None)?;
                         match op {
                             Token::Star => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -306,7 +308,7 @@ impl Expression {
                                 (TokenValueType::Identifier(var_name), rhs) => {
                                     // let var_name = exprs.next().unwrap().get_variable_name()?;
                                     // println!("{var_name}");
-                                    frame.insert(var_name.clone(), rhs.clone());
+                                    stack_frames.insert(var_name.clone(), rhs.clone());
                                     //     frame.insert(var_name, rhs);
                                     //     Ok(TokenValueType::Null)
                                     Ok(rhs)
@@ -335,12 +337,12 @@ impl Expression {
             }
             // The recursive call on a group already returns a Result,
             // so we can just return it directly.
-            Expression::Group(expr) => expr.reduce(frame, stmt),
+            Expression::Group(expr) => expr.reduce(stack_frames, stmt),
         }
     }
 
-    pub fn eval(self, frame: &mut HashMap<String, TokenValueType>, stmt: &STMT) -> Result<(), i32> {
-        match self.reduce(frame, stmt)? {
+    pub fn eval(self, stack_frames: &mut StackFrames, stmt: &STMT) -> Result<(), i32> {
+        match self.reduce(stack_frames, stmt)? {
             TokenValueType::Int(int) => println!("{int}"),
             TokenValueType::Float(float) => println!("{float}"),
             TokenValueType::Bool(bool) => println!("{bool}"),
@@ -349,7 +351,7 @@ impl Expression {
             TokenValueType::Null => {}
             TokenValueType::Identifier(var_name) => {
                 // println!("{}", frame.get(&var_name).unwrap_or(&TokenValueType::Nil))
-                match frame.get(&var_name).unwrap_or(&TokenValueType::Nil) {
+                match stack_frames.get(&var_name).unwrap_or(TokenValueType::Nil) {
                     TokenValueType::Int(int) => println!("{int}"),
                     TokenValueType::Float(float) => println!("{float}"),
                     TokenValueType::Bool(bool) => println!("{bool}"),
@@ -428,7 +430,7 @@ pub fn pratt_parse<'a>(
                 TokenKind::RParen => break,
                 TokenKind::Binary | TokenKind::Minus => *token,
                 _ => {
-                    eprintln!("Not support binary operation");
+                    eprintln!("Not support binary operation {token}");
                     return Err(2);
                 }
             },

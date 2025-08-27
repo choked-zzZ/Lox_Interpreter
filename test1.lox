@@ -1,3 +1,1 @@
-var hello;
-hello = 1;
-print hello;
+}

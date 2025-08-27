@@ -179,6 +179,8 @@ impl Token {
             | Token::Assign => TokenKind::Binary,
             Token::LParen => TokenKind::LParen,
             Token::RParen => TokenKind::RParen,
+            Token::LBrace => TokenKind::LBrace,
+            Token::RBrace => TokenKind::RBrace,
             Token::ReservedWord(ReservedWord::Print) | Token::ReservedWord(ReservedWord::Var) => {
                 TokenKind::STMT
             }
@@ -262,6 +264,8 @@ pub enum TokenKind {
     Atom,
     LParen,
     RParen,
+    LBrace,
+    RBrace,
     STMT,
     Eol,
     Eof,
