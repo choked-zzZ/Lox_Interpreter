@@ -7,7 +7,7 @@ pub fn ast_evaluate(file_contents: &str) -> i32 {
         parse::pratt_parse(&mut tokenizer(file_contents).tokens.iter().peekable(), 0.0);
 
     if let Ok(ast_tree) = parse_result {
-        if let Err(exit_code) = ast_tree.eval(&mut HashMap::new()) {
+        if let Err(exit_code) = ast_tree.eval(&mut HashMap::new(), &crate::interpret::STMT::None) {
             return exit_code;
         }
         0

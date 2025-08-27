@@ -10,6 +10,13 @@ pub fn interpret(file_contents: &str) -> i32 {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum STMT {
+    Print,
+    Var,
+    None,
+}
+
 fn statement_parser(lexer: Lexer) -> Result<(), i32> {
     let mut tokens = lexer.tokens.iter().peekable();
     let mut global_frame = HashMap::new();
@@ -22,7 +29,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
                     Token::ReservedWord(ReservedWord::Print) => {
                         // pratt_parse(&mut tokens, 0.0)?.eval()?;
                         if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
-                            expr.eval(&mut global_frame)?;
+                            expr.eval(&mut global_frame, &STMT::Print)?;
                         } else {
                             eprintln!("Parse error after the keyword \"print\"");
                             return Err(65);
@@ -30,7 +37,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
                     }
                     Token::ReservedWord(ReservedWord::Var) => {
                         if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
-                            expr.reduce(&mut global_frame)?;
+                            expr.reduce(&mut global_frame, &STMT::Var)?;
                         } else {
                             eprintln!("Parse error after the Keyword \"var\"");
                             return Err(65);
@@ -45,7 +52,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
             }
             _ => {
                 if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
-                    expr.reduce(&mut global_frame)?;
+                    expr.reduce(&mut global_frame, &STMT::None)?;
                 } else {
                     return Err(65);
                 }

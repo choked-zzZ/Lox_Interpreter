@@ -1,3 +1,4 @@
+use crate::interpret::*;
 use crate::lex::*;
 use std::{collections::HashMap, fmt::Display, iter::Peekable};
 
@@ -40,6 +41,7 @@ impl Expression {
     pub fn reduce(
         self,
         frame: &mut HashMap<String, TokenValueType>,
+        stmt: &STMT,
     ) -> Result<TokenValueType, i32> {
         match self {
             // Expression::Atom(token) => Ok(token.value_type()),
@@ -48,6 +50,16 @@ impl Expression {
                     if let Some(tvt) = frame.get(var_name) {
                         Ok(tvt.clone())
                     } else {
+                        if *stmt == STMT::Var {
+                            frame.insert(var_name.clone(), TokenValueType::Nil);
+                        }
+                        // match stmt {
+                        //     STMT::Var => {
+                        //         frame.insert(var_name.clone(), TokenValueType::Nil);
+                        //         return Ok(TokenValueType::Nil);
+                        //     }
+                        //     _ => {}
+                        // }
                         Ok(token.value_type())
                     }
                 }
@@ -58,7 +70,7 @@ impl Expression {
                 match exprs.len() {
                     // We will match all the unary operation in this arm.
                     1 => {
-                        let value = exprs.next().unwrap().reduce(frame)?;
+                        let value = exprs.next().unwrap().reduce(frame, stmt)?;
                         match (op, value) {
                             /* This handle the negation of an object.
                              *
@@ -95,8 +107,8 @@ impl Expression {
                         //     let rhs = exprs.next().unwrap().reduce(frame)?;
                         //     frame.insert(var_name.clone(), rhs);
                         // }
-                        let lhs = exprs.next().unwrap().reduce(frame)?;
-                        let rhs = exprs.next().unwrap().reduce(frame)?;
+                        let lhs = exprs.next().unwrap().reduce(frame, stmt)?;
+                        let rhs = exprs.next().unwrap().reduce(frame, stmt)?;
                         match op {
                             Token::Star => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -304,12 +316,12 @@ impl Expression {
             }
             // The recursive call on a group already returns a Result,
             // so we can just return it directly.
-            Expression::Group(expr) => expr.reduce(frame),
+            Expression::Group(expr) => expr.reduce(frame, stmt),
         }
     }
 
-    pub fn eval(self, frame: &mut HashMap<String, TokenValueType>) -> Result<(), i32> {
-        match self.reduce(frame)? {
+    pub fn eval(self, frame: &mut HashMap<String, TokenValueType>, stmt: &STMT) -> Result<(), i32> {
+        match self.reduce(frame, stmt)? {
             TokenValueType::Int(int) => println!("{int}"),
             TokenValueType::Float(float) => println!("{float}"),
             TokenValueType::Bool(bool) => println!("{bool}"),
