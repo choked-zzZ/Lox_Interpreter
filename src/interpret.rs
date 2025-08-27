@@ -1,5 +1,6 @@
 use crate::lex::*;
 use crate::parse::*;
+use std::collections::HashMap;
 
 pub fn interpret(file_contents: &str) -> i32 {
     if let Err(exit_code) = statement_parser(tokenizer(file_contents)) {
@@ -11,6 +12,7 @@ pub fn interpret(file_contents: &str) -> i32 {
 
 fn statement_parser(lexer: Lexer) -> Result<(), i32> {
     let mut tokens = lexer.tokens.iter().peekable();
+    let mut global_frame = HashMap::new();
     loop {
         let token = *tokens.peek().unwrap();
         match token.kind() {
@@ -20,12 +22,21 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
                     Token::ReservedWord(ReservedWord::Print) => {
                         // pratt_parse(&mut tokens, 0.0)?.eval()?;
                         if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
-                            expr.eval()?;
+                            expr.eval(&mut global_frame)?;
                         } else {
+                            eprintln!("Parse error after the keyword \"print\"");
                             return Err(65);
                         }
                     }
-                    _ => todo!(),
+                    Token::ReservedWord(ReservedWord::Var) => {
+                        if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
+                            expr.reduce(&mut global_frame)?;
+                        } else {
+                            eprintln!("Parse error after the Keyword \"var\"");
+                            return Err(65);
+                        }
+                    }
+                    _ => todo!("unfinished feature"),
                 }
             }
             TokenKind::Eof => break,
@@ -34,7 +45,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
             }
             _ => {
                 if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
-                    expr.reduce()?;
+                    expr.reduce(&mut global_frame)?;
                 } else {
                     return Err(65);
                 }

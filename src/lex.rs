@@ -175,16 +175,20 @@ impl Token {
             | Token::GreaterThan
             | Token::GreaterThanOrEqual
             | Token::Equal
-            | Token::Inequal => TokenKind::Binary,
+            | Token::Inequal
+            | Token::Assign => TokenKind::Binary,
             Token::LParen => TokenKind::LParen,
             Token::RParen => TokenKind::RParen,
-            Token::ReservedWord(ReservedWord::Print) => TokenKind::STMT,
+            Token::ReservedWord(ReservedWord::Print) | Token::ReservedWord(ReservedWord::Var) => {
+                TokenKind::STMT
+            }
             _ => TokenKind::Atom,
         }
     }
 
     pub fn infix_bind_power(&self) -> (f32, f32) {
         match self {
+            Token::Assign => (0.4, 0.3),
             Token::GreaterThanOrEqual
             | Token::GreaterThan
             | Token::LessThanOrEqual
@@ -210,7 +214,8 @@ impl Token {
                     TokenValueType::Int(s.parse::<i64>().unwrap())
                 }
             }
-            _ => todo!(),
+            Token::Identifier(s) => TokenValueType::Identifier(s),
+            _ => todo!("{self}"),
         }
     }
 
@@ -238,12 +243,13 @@ impl Token {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub enum TokenValueType {
     Int(i64),
     Float(f64),
     Bool(bool),
     String(String),
+    Identifier(String),
     Nil,
     #[default]
     Null,

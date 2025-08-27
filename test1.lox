@@ -1,4 +1,7 @@
-(94 + 53 - 64) > (31 - 94) * 2;
-print !true;
-"bar" + "world" + "foo" == "barworldfoo";
-print !true;
+var a = 62;
+print a;
+var b = 37;
+print b;
+var c = a + b;
+print c;
+print a + b;

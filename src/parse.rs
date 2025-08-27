@@ -1,5 +1,5 @@
 use crate::lex::*;
-use std::{fmt::Display, iter::Peekable};
+use std::{collections::HashMap, fmt::Display, iter::Peekable};
 
 #[derive(Debug)]
 pub enum Expression {
@@ -29,15 +29,36 @@ impl Display for Expression {
 }
 
 impl Expression {
-    pub fn reduce(self) -> Result<TokenValueType, i32> {
+    // fn get_variable_name(&self) -> Result<String, i32> {
+    //     if let Expression::Atom(Token::Identifier(var_name)) = self {
+    //         Ok(var_name.clone())
+    //     } else {
+    //         Err(1)
+    //     }
+    // }
+
+    pub fn reduce(
+        self,
+        frame: &mut HashMap<String, TokenValueType>,
+    ) -> Result<TokenValueType, i32> {
         match self {
-            Expression::Atom(token) => Ok(token.value_type()),
+            // Expression::Atom(token) => Ok(token.value_type()),
+            Expression::Atom(token) => match token {
+                Token::Identifier(ref var_name) => {
+                    if let Some(tvt) = frame.get(var_name) {
+                        Ok(tvt.clone())
+                    } else {
+                        Ok(token.value_type())
+                    }
+                }
+                _ => Ok(token.value_type()),
+            },
             Expression::Operation(op, exprs) => {
                 let mut exprs = exprs.into_iter();
                 match exprs.len() {
                     // We will match all the unary operation in this arm.
                     1 => {
-                        let value = exprs.next().unwrap().reduce()?;
+                        let value = exprs.next().unwrap().reduce(frame)?;
                         match (op, value) {
                             /* This handle the negation of an object.
                              *
@@ -68,9 +89,14 @@ impl Expression {
 
                     //  We will match the binary operation in this arm.
                     2 => {
-                        // Use `?` to propagate errors from the recursive calls.
-                        let lhs = exprs.next().unwrap().reduce()?;
-                        let rhs = exprs.next().unwrap().reduce()?;
+                        // if op == Token::Assign {
+                        //     let var_name = exprs.next().unwrap().get_variable_name()?;
+                        //     println!("{var_name}");
+                        //     let rhs = exprs.next().unwrap().reduce(frame)?;
+                        //     frame.insert(var_name.clone(), rhs);
+                        // }
+                        let lhs = exprs.next().unwrap().reduce(frame)?;
+                        let rhs = exprs.next().unwrap().reduce(frame)?;
                         match op {
                             Token::Star => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -245,6 +271,20 @@ impl Expression {
                                 }
                                 (_, _) => Ok(TokenValueType::Bool(false)),
                             },
+                            Token::Assign => match (lhs, rhs) {
+                                (TokenValueType::Identifier(var_name), rhs) => {
+                                    // let var_name = exprs.next().unwrap().get_variable_name()?;
+                                    // println!("{var_name}");
+                                    frame.insert(var_name.clone(), rhs.clone());
+                                    //     frame.insert(var_name, rhs);
+                                    //     Ok(TokenValueType::Null)
+                                    Ok(rhs)
+                                }
+                                _ => {
+                                    eprintln!("Unsupported assignment");
+                                    Err(70)
+                                }
+                            },
                             op => {
                                 eprintln!("Illegal binary operation: {lhs:?} {op} {rhs:?}");
                                 Err(3) // Error code for illegal binary operation
@@ -264,18 +304,30 @@ impl Expression {
             }
             // The recursive call on a group already returns a Result,
             // so we can just return it directly.
-            Expression::Group(expr) => expr.reduce(),
+            Expression::Group(expr) => expr.reduce(frame),
         }
     }
 
-    pub fn eval(self) -> Result<(), i32> {
-        match self.reduce()? {
+    pub fn eval(self, frame: &mut HashMap<String, TokenValueType>) -> Result<(), i32> {
+        match self.reduce(frame)? {
             TokenValueType::Int(int) => println!("{int}"),
             TokenValueType::Float(float) => println!("{float}"),
             TokenValueType::Bool(bool) => println!("{bool}"),
             TokenValueType::String(s) => println!("{s}"),
             TokenValueType::Nil => println!("nil"),
             TokenValueType::Null => {}
+            TokenValueType::Identifier(var_name) => {
+                // println!("{}", frame.get(&var_name).unwrap_or(&TokenValueType::Nil))
+                match frame.get(&var_name).unwrap_or(&TokenValueType::Nil) {
+                    TokenValueType::Int(int) => println!("{int}"),
+                    TokenValueType::Float(float) => println!("{float}"),
+                    TokenValueType::Bool(bool) => println!("{bool}"),
+                    TokenValueType::String(s) => println!("{s}"),
+                    TokenValueType::Nil => println!("nil"),
+                    TokenValueType::Null => {}
+                    TokenValueType::Identifier(_) => unreachable!(),
+                }
+            }
         }
         Ok(())
     }
@@ -297,6 +349,7 @@ pub fn pratt_parse<'a>(
     tokens: &mut Peekable<impl Iterator<Item = &'a Token>>,
     min_bp: f32,
 ) -> Result<Expression, i32> {
+    // println!("next1 {:?}", tokens.peek().unwrap());
     let mut lhs = match tokens.next() {
         None => {
             eprintln!("Token used out(EOF not found)");
@@ -328,6 +381,7 @@ pub fn pratt_parse<'a>(
         },
     };
     loop {
+        // println!("next 2{:?}", tokens.peek().unwrap());
         let op = match tokens.peek() {
             None => unreachable!(),
             Some(token) => match token.kind() {
@@ -350,7 +404,9 @@ pub fn pratt_parse<'a>(
             break;
         }
         tokens.next();
+        // println!("ready for rhs parse: {:?}", tokens.peek().unwrap());
         let rhs = pratt_parse(tokens, r_bp)?;
+        // println!("rhs is {rhs:?}");
         lhs = Expression::Operation(op.clone(), vec![lhs, rhs]);
     }
     Ok(lhs)
