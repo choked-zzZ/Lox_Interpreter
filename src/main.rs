@@ -27,7 +27,7 @@ fn main() {
     let exit_code = match command.as_str() {
         "tokenize" => lexical_analyze(&file_contents),
         "parse" => token_parse(&file_contents),
-        "evaluate" => ast_evaluate(&file_contents),
+        "evaluate" => expr_ast_evaluate(&file_contents),
         "run" => interpret(&file_contents),
         _ => {
             eprintln!("Unknown command: {}", command);

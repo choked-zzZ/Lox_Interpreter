@@ -10,6 +10,29 @@ pub fn interpret(file_contents: &str) -> i32 {
     }
 }
 
+enum ASTNode {
+    Expr,
+    Print {
+        expr: Box<ASTNode>,
+    },
+    Var {
+        expr: Box<ASTNode>,
+    },
+    If {
+        cond: Box<ASTNode>,
+        if_ast: Box<ASTNode>,
+        else_ast: Box<Option<ASTNode>>,
+    },
+    While {
+        cond: Box<ASTNode>,
+        repeat: Box<ASTNode>,
+    },
+}
+
+struct Statements {
+    stmts: Vec<ASTNode>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum STMT {
     Print,
@@ -96,6 +119,9 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
                             eprintln!("Parse error after the Keyword \"var\"");
                             return Err(65);
                         }
+                    }
+                    Token::ReservedWord(ReservedWord::If) => {
+                        let _cond = pratt_parse(&mut tokens, 0.0)?;
                     }
                     _ => todo!("unfinished feature"),
                 }
