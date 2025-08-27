@@ -47,21 +47,32 @@ impl Expression {
             // Expression::Atom(token) => Ok(token.value_type()),
             Expression::Atom(token) => match token {
                 Token::Identifier(ref var_name) => {
-                    if let Some(tvt) = frame.get(var_name) {
-                        Ok(tvt.clone())
-                    } else {
-                        if *stmt == STMT::Var {
+                    if stmt == &STMT::Var {
+                        if frame.get(var_name).is_none() {
                             frame.insert(var_name.clone(), TokenValueType::Nil);
                         }
-                        // match stmt {
-                        //     STMT::Var => {
-                        //         frame.insert(var_name.clone(), TokenValueType::Nil);
-                        //         return Ok(TokenValueType::Nil);
-                        //     }
-                        //     _ => {}
+                        Ok(token.value_type())
+                        // if let Some(tvt) = frame.get(var_name) {
+                        //     Ok(token.value_type())
+                        // } else {
                         // }
+                        // Ok(frame
+                        //     .entry(var_name.clone())
+                        //     .or_insert(TokenValueType::Nil)
+                        //     .to_owned())
+                    } else if let Some(tvt) = frame.get(var_name) {
+                        Ok(tvt.clone())
+                    } else {
                         Ok(token.value_type())
                     }
+                    // if let Some(tvt) = frame.get(var_name) {
+                    //     Ok(tvt.clone())
+                    // } else {
+                    //     if *stmt == STMT::Var {
+                    //         frame.insert(var_name.clone(), TokenValueType::Nil);
+                    //     }
+                    //     Ok(token.value_type())
+                    // }
                 }
                 _ => Ok(token.value_type()),
             },
@@ -108,7 +119,7 @@ impl Expression {
                         //     frame.insert(var_name.clone(), rhs);
                         // }
                         let lhs = exprs.next().unwrap().reduce(frame, stmt)?;
-                        let rhs = exprs.next().unwrap().reduce(frame, stmt)?;
+                        let rhs = exprs.next().unwrap().reduce(frame, &STMT::None)?;
                         match op {
                             Token::Star => match (lhs, rhs) {
                                 (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
@@ -284,6 +295,10 @@ impl Expression {
                                 (_, _) => Ok(TokenValueType::Bool(false)),
                             },
                             Token::Assign => match (lhs, rhs) {
+                                (TokenValueType::Identifier(_), TokenValueType::Identifier(_)) => {
+                                    eprintln!("Unsupported assignment");
+                                    Err(70)
+                                }
                                 (TokenValueType::Identifier(var_name), rhs) => {
                                     // let var_name = exprs.next().unwrap().get_variable_name()?;
                                     // println!("{var_name}");

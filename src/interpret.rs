@@ -59,5 +59,6 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
             }
         }
     }
+    // println!("{:?}", global_frame);
     Ok(())
 }
