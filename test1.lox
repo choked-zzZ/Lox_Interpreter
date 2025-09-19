@@ -1,1 +1,6 @@
-if (true) print "GOOD";
+if (false) {
+  var a = 3;
+  print a;
+} else {
+print "GOOD";
+}

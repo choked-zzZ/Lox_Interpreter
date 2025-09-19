@@ -13,7 +13,7 @@ pub fn interpret(file_contents: &str) -> i32 {
 #[derive(Debug)]
 enum ASTNode {
     Expr(Expression),
-    Block,
+    Block(Statements),
     Print {
         expr: Box<ASTNode>,
     },
@@ -35,7 +35,7 @@ impl ASTNode {
     fn exec(&self, stack_frames: &mut StackFrames) {
         match self {
             ASTNode::Expr(expr) => {}
-            ASTNode::Block => unimplemented!(),
+            ASTNode::Block(stmts) => stmts.exec(stack_frames),
             ASTNode::Print { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
                     expr.eval(stack_frames, &STMT::Print).unwrap();
@@ -43,6 +43,13 @@ impl ASTNode {
                 }
                 _ => unreachable!(),
             },
+            ASTNode::Var { expr } => match expr.as_ref() {
+                ASTNode::Expr(expr) => {
+                    expr.reduce(stack_frames, &STMT::Var).unwrap();
+                }
+                _ => unreachable!(),
+            },
+
             ASTNode::If {
                 cond,
                 then_ast,
@@ -153,7 +160,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         }
         statements.push(res);
     }
-    println!("statements: {:?}", statements);
+    // println!("{:?}", statements);
     statements.exec(&mut stack_frames);
     Ok(())
 }
@@ -166,6 +173,7 @@ fn loop_stmt_parser(
     let token = *tokens.peek().unwrap();
     // println!("{token}");
     if token == end_token {
+        tokens.next();
         return Ok(ASTNode::Expr(Expression::Atom(end_token.clone())));
     }
     match token.kind() {
@@ -200,12 +208,19 @@ fn loop_stmt_parser(
                     let cond = pratt_parse(tokens, 0.0)?;
                     assert_eq!(Some(&Token::RParen), tokens.next());
                     // _cond.reduce(stack_frames, &STMT::None)?;
-                    println!("cond: {cond}");
-                    println!("{:?}", cond.reduce(stack_frames, &STMT::None)?);
                     let then_branch = loop_stmt_parser(tokens, stack_frames, &Token::RBrace)?;
-                    println!("branch: {:?}", then_branch);
+                    let mut else_branch = None;
+                    if let Some(Token::ReservedWord(ReservedWord::Else)) = tokens.peek() {
+                        tokens.next();
+                        assert_eq!(Some(&Token::LBrace), tokens.next());
+                        else_branch = Some(Box::new(loop_stmt_parser(
+                            tokens,
+                            stack_frames,
+                            &Token::RBrace,
+                        )?));
+                        assert_eq!(Some(&Token::RBrace), tokens.next());
+                    }
                     if let TokenValueType::Bool(true) = cond.reduce(stack_frames, &STMT::None)? {
-                        println!("YYY");
                         if let Some(&Token::LBrace) = tokens.peek() {
                             // loop_stmt_parser(tokens, stack_frames, &Token::RBrace)?;
                         } else {
@@ -215,23 +230,35 @@ fn loop_stmt_parser(
                     return Ok(ASTNode::If {
                         cond: Box::new(ASTNode::Expr(cond)),
                         then_ast: Box::new(then_branch),
-                        else_ast: None,
+                        else_ast: else_branch,
                     });
                 }
                 _ => todo!("unfinished feature"),
             }
         }
-        TokenKind::Eof => unreachable!(),
+        TokenKind::Eof => return Ok(ASTNode::Expr(Expression::Atom(Token::Eof))),
         TokenKind::Eol => {
             tokens.next();
         }
         TokenKind::LBrace => {
             tokens.next();
             stack_frames.new_frames();
-        }
-        TokenKind::RBrace => {
+            let mut statements = Statements::new();
+            while tokens.peek() != Some(&&Token::RBrace) {
+                let res = loop_stmt_parser(tokens, stack_frames, &Token::Semicolon)?;
+                statements.push(res);
+            }
             tokens.next();
             stack_frames.del_frames();
+            return Ok(ASTNode::Block(statements));
+        }
+        TokenKind::RBrace => {
+            // while tokens.peek().is_some() {
+            //     println!("{}", tokens.next().unwrap());
+            // }
+            unreachable!("program now shouldn't run into RBrace");
+            // tokens.next();
+            // stack_frames.del_frames();
         }
         _ => {
             if let Ok(expr) = pratt_parse(tokens, 0.0) {

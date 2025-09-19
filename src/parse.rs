@@ -404,12 +404,13 @@ pub fn pratt_parse<'a>(
             None => unreachable!(),
             Some(token) => match token.kind() {
                 TokenKind::Eol => {
-                    // tokens.next();
+                    tokens.next();
                     // println!("{:?}", tokens.peek());
                     break;
                 }
                 TokenKind::Eof => break,
                 TokenKind::RParen => break,
+                TokenKind::RBrace => break,
                 TokenKind::STMT => break,
                 TokenKind::Binary | TokenKind::Minus => *token,
                 _ => {
