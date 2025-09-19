@@ -10,8 +10,10 @@ pub fn interpret(file_contents: &str) -> i32 {
     }
 }
 
+#[derive(Debug)]
 enum ASTNode {
-    Expr,
+    Expr(Expression),
+    Block,
     Print {
         expr: Box<ASTNode>,
     },
@@ -20,8 +22,8 @@ enum ASTNode {
     },
     If {
         cond: Box<ASTNode>,
-        if_ast: Box<ASTNode>,
-        else_ast: Box<Option<ASTNode>>,
+        then_ast: Box<ASTNode>,
+        else_ast: Option<Box<ASTNode>>,
     },
     While {
         cond: Box<ASTNode>,
@@ -29,8 +31,55 @@ enum ASTNode {
     },
 }
 
+impl ASTNode {
+    fn exec(&self, stack_frames: &mut StackFrames) {
+        match self {
+            ASTNode::Expr(expr) => {}
+            ASTNode::Block => unimplemented!(),
+            ASTNode::Print { expr } => match expr.as_ref() {
+                ASTNode::Expr(expr) => {
+                    expr.eval(stack_frames, &STMT::Print).unwrap();
+                    // println!("{}", expr.eval(&mut stack_frames, &STMT::Print).unwrap());
+                }
+                _ => unreachable!(),
+            },
+            ASTNode::If {
+                cond,
+                then_ast,
+                else_ast,
+            } => {
+                if let ASTNode::Expr(expr) = cond.as_ref() {
+                    if let Ok(TokenValueType::Bool(true)) = expr.reduce(stack_frames, &STMT::None) {
+                        then_ast.exec(stack_frames);
+                    } else if let Some(else_ast) = else_ast {
+                        else_ast.exec(stack_frames);
+                    }
+                }
+            }
+            _ => unimplemented!(),
+        }
+    }
+}
+
+#[derive(Debug)]
 struct Statements {
     stmts: Vec<ASTNode>,
+}
+
+impl Statements {
+    fn new() -> Self {
+        Self { stmts: Vec::new() }
+    }
+
+    fn push(&mut self, node: ASTNode) {
+        self.stmts.push(node);
+    }
+
+    fn exec(&self, stack_frames: &mut StackFrames) {
+        for node in self.stmts.iter() {
+            node.exec(stack_frames);
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,57 +145,101 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         return Err(65);
     }
     let mut stack_frames = StackFrames::new();
+    let mut statements = Statements { stmts: Vec::new() };
     loop {
-        let token = *tokens.peek().unwrap();
-        // println!("{token}");
-        match token.kind() {
-            TokenKind::STMT => {
-                tokens.next();
-                match token {
-                    Token::ReservedWord(ReservedWord::Print) => {
-                        // pratt_parse(&mut tokens, 0.0)?.eval()?;
-                        if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
-                            expr.eval(&mut stack_frames, &STMT::Print)?;
-                        } else {
-                            eprintln!("Parse error after the keyword \"print\"");
-                            return Err(65);
-                        }
+        let res = loop_stmt_parser(&mut tokens, &mut stack_frames, &Token::Eof)?;
+        if let ASTNode::Expr(Expression::Atom(Token::Eof)) = res {
+            break;
+        }
+        statements.push(res);
+    }
+    println!("statements: {:?}", statements);
+    statements.exec(&mut stack_frames);
+    Ok(())
+}
+
+fn loop_stmt_parser(
+    tokens: &mut std::iter::Peekable<std::slice::Iter<'_, Token>>,
+    stack_frames: &mut StackFrames,
+    end_token: &Token,
+) -> Result<ASTNode, i32> {
+    let token = *tokens.peek().unwrap();
+    // println!("{token}");
+    if token == end_token {
+        return Ok(ASTNode::Expr(Expression::Atom(end_token.clone())));
+    }
+    match token.kind() {
+        TokenKind::STMT => {
+            tokens.next();
+            match token {
+                Token::ReservedWord(ReservedWord::Print) => {
+                    // pratt_parse(tokens, 0.0)?.eval()?;
+                    if let Ok(expr) = pratt_parse(tokens, 0.0) {
+                        return Ok(ASTNode::Print {
+                            expr: Box::new(ASTNode::Expr(expr)),
+                        });
+                        // expr.eval(stack_frames, &STMT::Print)?;
+                    } else {
+                        eprintln!("Parse error after the keyword \"print\"");
+                        return Err(66);
                     }
-                    Token::ReservedWord(ReservedWord::Var) => {
-                        if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
-                            expr.reduce(&mut stack_frames, &STMT::Var)?;
-                        } else {
-                            eprintln!("Parse error after the Keyword \"var\"");
-                            return Err(65);
-                        }
-                    }
-                    Token::ReservedWord(ReservedWord::If) => {
-                        let _cond = pratt_parse(&mut tokens, 0.0)?;
-                    }
-                    _ => todo!("unfinished feature"),
                 }
-            }
-            TokenKind::Eof => break,
-            TokenKind::Eol => {
-                tokens.next();
-            }
-            TokenKind::LBrace => {
-                tokens.next();
-                stack_frames.new_frames();
-            }
-            TokenKind::RBrace => {
-                tokens.next();
-                stack_frames.del_frames();
-            }
-            _ => {
-                if let Ok(expr) = pratt_parse(&mut tokens, 0.0) {
-                    expr.reduce(&mut stack_frames, &STMT::None)?;
-                } else {
-                    return Err(65);
+                Token::ReservedWord(ReservedWord::Var) => {
+                    if let Ok(expr) = pratt_parse(tokens, 0.0) {
+                        return Ok(ASTNode::Var {
+                            expr: Box::new(ASTNode::Expr(expr)),
+                        });
+                        // expr.reduce(stack_frames, &STMT::Var)?;
+                    } else {
+                        eprintln!("Parse error after the Keyword \"var\"");
+                        return Err(65);
+                    }
                 }
+                Token::ReservedWord(ReservedWord::If) => {
+                    assert_eq!(Some(&Token::LParen), tokens.next());
+                    let cond = pratt_parse(tokens, 0.0)?;
+                    assert_eq!(Some(&Token::RParen), tokens.next());
+                    // _cond.reduce(stack_frames, &STMT::None)?;
+                    println!("cond: {cond}");
+                    println!("{:?}", cond.reduce(stack_frames, &STMT::None)?);
+                    let then_branch = loop_stmt_parser(tokens, stack_frames, &Token::RBrace)?;
+                    println!("branch: {:?}", then_branch);
+                    if let TokenValueType::Bool(true) = cond.reduce(stack_frames, &STMT::None)? {
+                        println!("YYY");
+                        if let Some(&Token::LBrace) = tokens.peek() {
+                            // loop_stmt_parser(tokens, stack_frames, &Token::RBrace)?;
+                        } else {
+                            loop_stmt_parser(tokens, stack_frames, &Token::Semicolon)?;
+                        }
+                    };
+                    return Ok(ASTNode::If {
+                        cond: Box::new(ASTNode::Expr(cond)),
+                        then_ast: Box::new(then_branch),
+                        else_ast: None,
+                    });
+                }
+                _ => todo!("unfinished feature"),
+            }
+        }
+        TokenKind::Eof => unreachable!(),
+        TokenKind::Eol => {
+            tokens.next();
+        }
+        TokenKind::LBrace => {
+            tokens.next();
+            stack_frames.new_frames();
+        }
+        TokenKind::RBrace => {
+            tokens.next();
+            stack_frames.del_frames();
+        }
+        _ => {
+            if let Ok(expr) = pratt_parse(tokens, 0.0) {
+                expr.reduce(stack_frames, &STMT::None)?;
+            } else {
+                return Err(65);
             }
         }
     }
-    // println!("{:?}", global_frame);
-    Ok(())
+    Ok(ASTNode::Expr(Expression::default()))
 }

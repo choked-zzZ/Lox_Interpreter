@@ -39,7 +39,7 @@ impl Expression {
     // }
 
     pub fn reduce(
-        self,
+        &self,
         stack_frames: &mut StackFrames,
         stmt: &STMT,
     ) -> Result<TokenValueType, i32> {
@@ -61,7 +61,7 @@ impl Expression {
                 _ => Ok(token.value_type()),
             },
             Expression::Operation(op, exprs) => {
-                let mut exprs = exprs.into_iter();
+                let mut exprs = exprs.iter();
                 match exprs.len() {
                     // We will match all the unary operation in this arm.
                     1 => {
@@ -96,13 +96,6 @@ impl Expression {
 
                     //  We will match the binary operation in this arm.
                     2 => {
-                        // if op == Token::Assign {
-                        //     let var_name = exprs.next().unwrap().get_variable_name()?;
-                        //     println!("{var_name}");
-                        //     let rhs = exprs.next().unwrap().reduce(frame)?;
-                        //     frame.insert(var_name.clone(), rhs);
-                        // }
-                        // let lhs = exprs.next().unwrap().reduce(frame, stmt)?;
                         let lhs = match op {
                             Token::Assign => {
                                 exprs.next().unwrap().reduce(stack_frames, &STMT::Var)?
@@ -330,7 +323,7 @@ impl Expression {
         }
     }
 
-    pub fn eval(self, stack_frames: &mut StackFrames, stmt: &STMT) -> Result<(), i32> {
+    pub fn eval(&self, stack_frames: &mut StackFrames, stmt: &STMT) -> Result<(), i32> {
         match self.reduce(stack_frames, stmt)? {
             TokenValueType::Int(int) => println!("{int}"),
             TokenValueType::Float(float) => println!("{float}"),
@@ -417,6 +410,7 @@ pub fn pratt_parse<'a>(
                 }
                 TokenKind::Eof => break,
                 TokenKind::RParen => break,
+                TokenKind::STMT => break,
                 TokenKind::Binary | TokenKind::Minus => *token,
                 _ => {
                     eprintln!("Not support binary operation {token}");

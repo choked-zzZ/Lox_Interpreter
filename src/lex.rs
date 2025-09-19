@@ -181,9 +181,9 @@ impl Token {
             Token::RParen => TokenKind::RParen,
             Token::LBrace => TokenKind::LBrace,
             Token::RBrace => TokenKind::RBrace,
-            Token::ReservedWord(ReservedWord::Print) | Token::ReservedWord(ReservedWord::Var) => {
-                TokenKind::STMT
-            }
+            Token::ReservedWord(ReservedWord::Print)
+            | Token::ReservedWord(ReservedWord::Var)
+            | Token::ReservedWord(ReservedWord::If) => TokenKind::STMT,
             _ => TokenKind::Atom,
         }
     }
@@ -203,20 +203,20 @@ impl Token {
         }
     }
 
-    pub fn value_type(self) -> TokenValueType {
+    pub fn value_type(&self) -> TokenValueType {
         match self {
             Token::ReservedWord(ReservedWord::True) => TokenValueType::Bool(true),
             Token::ReservedWord(ReservedWord::False) => TokenValueType::Bool(false),
             Token::ReservedWord(ReservedWord::Nil) => TokenValueType::Nil,
-            Token::StringLiteral(s) => TokenValueType::String(s),
+            Token::StringLiteral(s) => TokenValueType::String(s.clone()),
             Token::NumberLiteral(s, has_dot) => {
-                if has_dot {
+                if *has_dot {
                     TokenValueType::Float(s.parse::<f64>().unwrap())
                 } else {
                     TokenValueType::Int(s.parse::<i64>().unwrap())
                 }
             }
-            Token::Identifier(s) => TokenValueType::Identifier(s),
+            Token::Identifier(s) => TokenValueType::Identifier(s.clone()),
             _ => todo!("{self}"),
         }
     }
