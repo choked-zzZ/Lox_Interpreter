@@ -96,6 +96,7 @@ pub enum STMT {
     None,
 }
 
+#[derive(Debug)]
 pub struct StackFrames {
     frames: Vec<HashMap<String, TokenValueType>>,
 }
@@ -160,7 +161,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         }
         statements.push(res);
     }
-    // println!("{:?}", statements);
+    println!("{:?}", statements);
     statements.exec(&mut stack_frames);
     Ok(())
 }
@@ -220,13 +221,13 @@ fn loop_stmt_parser(
                         )?));
                         assert_eq!(Some(&Token::RBrace), tokens.next());
                     }
-                    if let TokenValueType::Bool(true) = cond.reduce(stack_frames, &STMT::None)? {
-                        if let Some(&Token::LBrace) = tokens.peek() {
-                            // loop_stmt_parser(tokens, stack_frames, &Token::RBrace)?;
-                        } else {
-                            loop_stmt_parser(tokens, stack_frames, &Token::Semicolon)?;
-                        }
-                    };
+                    // if let TokenValueType::Bool(true) = cond.reduce(stack_frames, &STMT::None)? {
+                    //     if let Some(&Token::LBrace) = tokens.peek() {
+                    //         loop_stmt_parser(tokens, stack_frames, &Token::RBrace)?;
+                    //     } else {
+                    //         loop_stmt_parser(tokens, stack_frames, &Token::Semicolon)?;
+                    //     }
+                    // };
                     return Ok(ASTNode::If {
                         cond: Box::new(ASTNode::Expr(cond)),
                         then_ast: Box::new(then_branch),

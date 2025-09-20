@@ -1,7 +1,7 @@
 var stage = "unknown";
 var age = 50;
-if (age < 18) { stage = "child"; }
-if (age >= 18) { stage = "adult"; }
+if (age < 18) { stage = "child"; print "y";}
+if (age >= 18) { stage = "adult"; print "n"; }
 print stage;
 
 var isAdult = age >= 18;

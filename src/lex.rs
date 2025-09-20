@@ -1,5 +1,7 @@
 use std::{fmt::Display, mem};
 
+use crate::interpret::StackFrames;
+
 pub struct Lexer {
     pub tokens: Vec<Token>,
     errors: Vec<LexingError>,
@@ -255,6 +257,135 @@ pub enum TokenValueType {
     Nil,
     #[default]
     Null,
+}
+
+impl TokenValueType {
+    pub(crate) fn partial_cmp(
+        &self,
+        other: &Self,
+        stack_frames: &StackFrames,
+        cmp_op: &Token,
+    ) -> Result<TokenValueType, i32> {
+        let lhs = if let TokenValueType::Identifier(ident) = self {
+            &stack_frames
+                .get(ident)
+                .expect("can't find ident in current frame")
+        } else {
+            self
+        };
+        let rhs = if let TokenValueType::Identifier(ident) = other {
+            &stack_frames
+                .get(ident)
+                .expect("can't find the ident in current frame")
+        } else {
+            other
+        };
+        match cmp_op {
+            Token::LessThan => match (lhs, rhs) {
+                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                    Ok(TokenValueType::Bool(int1 < int2))
+                }
+                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                    Ok(TokenValueType::Bool(*float < (*int as f64)))
+                }
+                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                    Ok(TokenValueType::Bool((*int as f64) < *float))
+                }
+                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                    Ok(TokenValueType::Bool(float1 < float2))
+                }
+                (_, _) => Err(70),
+            },
+            Token::LessThanOrEqual => match (lhs, rhs) {
+                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                    Ok(TokenValueType::Bool(int1 <= int2))
+                }
+                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                    Ok(TokenValueType::Bool(*float <= (*int as f64)))
+                }
+                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                    Ok(TokenValueType::Bool((*int as f64) <= *float))
+                }
+                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                    Ok(TokenValueType::Bool(float1 <= float2))
+                }
+                (_, _) => Err(70),
+            },
+            Token::GreaterThan => match (lhs, rhs) {
+                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                    Ok(TokenValueType::Bool(int1 > int2))
+                }
+                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                    Ok(TokenValueType::Bool(*float > (*int as f64)))
+                }
+                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                    Ok(TokenValueType::Bool((*int as f64) > *float))
+                }
+                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                    Ok(TokenValueType::Bool(float1 > float2))
+                }
+                (_, _) => Err(70),
+            },
+            Token::GreaterThanOrEqual => match (lhs, rhs) {
+                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                    Ok(TokenValueType::Bool(int1 >= int2))
+                }
+                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                    Ok(TokenValueType::Bool(*float >= (*int as f64)))
+                }
+                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                    Ok(TokenValueType::Bool((*int as f64) >= *float))
+                }
+                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                    Ok(TokenValueType::Bool(float1 >= float2))
+                }
+                (_, _) => Err(70),
+            },
+            Token::Equal => match (lhs, rhs) {
+                (TokenValueType::Bool(bool1), TokenValueType::Bool(bool2)) => {
+                    Ok(TokenValueType::Bool(bool1 == bool2))
+                }
+                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                    Ok(TokenValueType::Bool(int1 == int2))
+                }
+                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                    Ok(TokenValueType::Bool(*float == (*int as f64)))
+                }
+                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                    Ok(TokenValueType::Bool((*int as f64) == *float))
+                }
+                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                    Ok(TokenValueType::Bool(float1 == float2))
+                }
+                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
+                    Ok(TokenValueType::Bool(s1 == s2))
+                }
+                (_, _) => Ok(TokenValueType::Bool(false)),
+            },
+            Token::Inequal => match (lhs, rhs) {
+                (TokenValueType::Bool(bool1), TokenValueType::Bool(bool2)) => {
+                    Ok(TokenValueType::Bool(bool1 != bool2))
+                }
+                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                    Ok(TokenValueType::Bool(int1 != int2))
+                }
+                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
+                    Ok(TokenValueType::Bool(*float != (*int as f64)))
+                }
+                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
+                    Ok(TokenValueType::Bool((*int as f64) != *float))
+                }
+                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
+                    Ok(TokenValueType::Bool(float1 != float2))
+                }
+                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
+                    Ok(TokenValueType::Bool(s1 != s2))
+                }
+                (_, _) => Ok(TokenValueType::Bool(false)),
+            },
+            _ => unreachable!(),
+        }
+    }
 }
 
 pub enum TokenKind {

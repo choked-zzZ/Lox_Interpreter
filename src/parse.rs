@@ -175,108 +175,39 @@ impl Expression {
                                     Err(70)
                                 }
                             },
-                            Token::LessThan => match (lhs, rhs) {
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
-                                    Ok(TokenValueType::Bool(int1 < int2))
-                                }
-                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
-                                    Ok(TokenValueType::Bool(float < (int as f64)))
-                                }
-                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Bool((int as f64) < float))
-                                }
-                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
-                                    Ok(TokenValueType::Bool(float1 < float2))
-                                }
-                                (_, _) => Err(70),
-                            },
-                            Token::LessThanOrEqual => match (lhs, rhs) {
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
-                                    Ok(TokenValueType::Bool(int1 <= int2))
-                                }
-                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
-                                    Ok(TokenValueType::Bool(float <= (int as f64)))
-                                }
-                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Bool((int as f64) <= float))
-                                }
-                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
-                                    Ok(TokenValueType::Bool(float1 <= float2))
-                                }
-                                (_, _) => Err(70),
-                            },
-                            Token::GreaterThan => match (lhs, rhs) {
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
-                                    Ok(TokenValueType::Bool(int1 > int2))
-                                }
-                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
-                                    Ok(TokenValueType::Bool(float > (int as f64)))
-                                }
-                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Bool((int as f64) > float))
-                                }
-                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
-                                    Ok(TokenValueType::Bool(float1 > float2))
-                                }
-                                (_, _) => Err(70),
-                            },
-                            Token::GreaterThanOrEqual => match (lhs, rhs) {
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
-                                    Ok(TokenValueType::Bool(int1 >= int2))
-                                }
-                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
-                                    Ok(TokenValueType::Bool(float >= (int as f64)))
-                                }
-                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Bool((int as f64) >= float))
-                                }
-                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
-                                    Ok(TokenValueType::Bool(float1 >= float2))
-                                }
-                                (_, _) => Err(70),
-                            },
-                            Token::Equal => match (lhs, rhs) {
-                                (TokenValueType::Bool(bool1), TokenValueType::Bool(bool2)) => {
-                                    Ok(TokenValueType::Bool(bool1 == bool2))
-                                }
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
-                                    Ok(TokenValueType::Bool(int1 == int2))
-                                }
-                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
-                                    Ok(TokenValueType::Bool(float == (int as f64)))
-                                }
-                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Bool((int as f64) == float))
-                                }
-                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
-                                    Ok(TokenValueType::Bool(float1 == float2))
-                                }
-                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
-                                    Ok(TokenValueType::Bool(s1 == s2))
-                                }
-                                (_, _) => Ok(TokenValueType::Bool(false)),
-                            },
-                            Token::Inequal => match (lhs, rhs) {
-                                (TokenValueType::Bool(bool1), TokenValueType::Bool(bool2)) => {
-                                    Ok(TokenValueType::Bool(bool1 != bool2))
-                                }
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
-                                    Ok(TokenValueType::Bool(int1 != int2))
-                                }
-                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
-                                    Ok(TokenValueType::Bool(float != (int as f64)))
-                                }
-                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Bool((int as f64) != float))
-                                }
-                                (TokenValueType::Float(float1), TokenValueType::Float(float2)) => {
-                                    Ok(TokenValueType::Bool(float1 != float2))
-                                }
-                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
-                                    Ok(TokenValueType::Bool(s1 != s2))
-                                }
-                                (_, _) => Ok(TokenValueType::Bool(false)),
-                            },
+                            Token::LessThan => TokenValueType::partial_cmp(
+                                &lhs,
+                                &rhs,
+                                stack_frames,
+                                &Token::LessThan,
+                            ),
+                            Token::LessThanOrEqual => TokenValueType::partial_cmp(
+                                &lhs,
+                                &rhs,
+                                stack_frames,
+                                &Token::LessThanOrEqual,
+                            ),
+                            Token::GreaterThan => TokenValueType::partial_cmp(
+                                &lhs,
+                                &rhs,
+                                stack_frames,
+                                &Token::GreaterThan,
+                            ),
+                            Token::GreaterThanOrEqual => TokenValueType::partial_cmp(
+                                &lhs,
+                                &rhs,
+                                stack_frames,
+                                &Token::GreaterThanOrEqual,
+                            ),
+                            Token::Equal => {
+                                TokenValueType::partial_cmp(&lhs, &rhs, stack_frames, &Token::Equal)
+                            }
+                            Token::Inequal => TokenValueType::partial_cmp(
+                                &lhs,
+                                &rhs,
+                                stack_frames,
+                                &Token::Inequal,
+                            ),
                             Token::Assign => match (lhs, rhs) {
                                 (TokenValueType::Identifier(_), TokenValueType::Identifier(_)) => {
                                     eprintln!("Unsupported assignment");
