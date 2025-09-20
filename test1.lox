@@ -1,9 +1,7 @@
-var stage = "unknown";
-var age = 50;
-if (age < 18) { stage = "child"; print "y";}
-if (age >= 18) { stage = "adult"; print "n"; }
-print stage;
-
-var isAdult = age >= 18;
-if (isAdult) { print "eligible for voting: true"; }
-if (!isAdult) { print "eligible for voting: false"; }
+var hello = 3;
+{
+// new frame created.
+var world = "bar" + "19";
+print world;
+}
+print hello;

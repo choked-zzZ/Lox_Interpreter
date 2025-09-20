@@ -199,7 +199,6 @@ fn loop_stmt_parser(
                         return Ok(ASTNode::Var {
                             expr: Box::new(ASTNode::Expr(expr)),
                         });
-                        // expr.reduce(stack_frames, &STMT::Var)?;
                     } else {
                         eprintln!("Parse error after the Keyword \"var\"");
                         return Err(65);

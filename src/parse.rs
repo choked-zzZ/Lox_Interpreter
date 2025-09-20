@@ -340,6 +340,7 @@ pub fn pratt_parse<'a>(
                     break;
                 }
                 TokenKind::Eof => break,
+                TokenKind::LBrace => break,
                 TokenKind::RParen => break,
                 TokenKind::RBrace => break,
                 TokenKind::STMT => break,
