@@ -32,19 +32,25 @@ enum ASTNode {
 }
 
 impl ASTNode {
-    fn exec(&self, stack_frames: &mut StackFrames) {
+    fn exec(&self, stack_frames: &mut StackFrames) -> Result<(), i32> {
         match self {
             ASTNode::Expr(expr) => {
                 expr.reduce(stack_frames, &STMT::None).unwrap();
+                Ok(())
             }
             ASTNode::Block(stmts) => {
                 stack_frames.new_frames();
-                stmts.exec(stack_frames);
+                stmts.exec(stack_frames)?;
                 stack_frames.del_frames();
+                Ok(())
             }
             ASTNode::Print { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
-                    expr.eval(stack_frames, &STMT::Print).unwrap();
+                    if expr.eval(stack_frames, &STMT::Print).is_err() {
+                        Err(70)
+                    } else {
+                        Ok(())
+                    }
                     // println!("{}", expr.eval(&mut stack_frames, &STMT::Print).unwrap());
                 }
                 _ => unreachable!(),
@@ -52,6 +58,7 @@ impl ASTNode {
             ASTNode::Var { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
                     expr.reduce(stack_frames, &STMT::Var).unwrap();
+                    Ok(())
                 }
                 _ => unreachable!(),
             },
@@ -63,11 +70,12 @@ impl ASTNode {
             } => {
                 if let ASTNode::Expr(expr) = cond.as_ref() {
                     if let Ok(TokenValueType::Bool(true)) = expr.reduce(stack_frames, &STMT::None) {
-                        then_ast.exec(stack_frames);
+                        then_ast.exec(stack_frames)?;
                     } else if let Some(else_ast) = else_ast {
-                        else_ast.exec(stack_frames);
+                        else_ast.exec(stack_frames)?;
                     }
                 }
+                Ok(())
             }
             _ => unimplemented!(),
         }
@@ -88,10 +96,11 @@ impl Statements {
         self.stmts.push(node);
     }
 
-    fn exec(&self, stack_frames: &mut StackFrames) {
+    fn exec(&self, stack_frames: &mut StackFrames) -> Result<(), i32> {
         for node in self.stmts.iter() {
-            node.exec(stack_frames);
+            node.exec(stack_frames)?;
         }
+        Ok(())
     }
 }
 
@@ -167,7 +176,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         }
         statements.push(res);
     }
-    statements.exec(&mut stack_frames);
+    statements.exec(&mut stack_frames)?;
     Ok(())
 }
 
