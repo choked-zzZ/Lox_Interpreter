@@ -57,7 +57,7 @@ impl ASTNode {
             },
             ASTNode::Var { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
-                    expr.reduce(stack_frames, &STMT::Var).unwrap();
+                    expr.reduce(stack_frames, &STMT::Var)?;
                     Ok(())
                 }
                 _ => unreachable!(),
