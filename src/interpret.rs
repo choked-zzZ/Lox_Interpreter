@@ -35,7 +35,7 @@ impl ASTNode {
     fn exec(&self, stack_frames: &mut StackFrames) -> Result<(), i32> {
         match self {
             ASTNode::Expr(expr) => {
-                expr.reduce(stack_frames, &STMT::None).unwrap();
+                expr.reduce(stack_frames, &STMT::None)?;
                 Ok(())
             }
             ASTNode::Block(stmts) => {
