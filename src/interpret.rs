@@ -174,8 +174,8 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         if let ASTNode::Expr(Expression::Atom(Token::Eof)) = res {
             break;
         }
+        println!("{res:?}");
         statements.push(res);
-        println!("{res}");
         println!("{:?}", statements);
     }
     statements.exec(&mut stack_frames)?;
