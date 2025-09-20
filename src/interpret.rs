@@ -226,9 +226,7 @@ fn loop_stmt_parser(
                     let mut else_branch = None;
                     if let Some(Token::ReservedWord(ReservedWord::Else)) = tokens.peek() {
                         tokens.next();
-                        assert_eq!(Some(&Token::LBrace), tokens.next());
                         else_branch = Some(Box::new(loop_stmt_parser(tokens, &Token::RBrace)?));
-                        assert_eq!(Some(&Token::RBrace), tokens.next());
                     }
                     // if let TokenValueType::Bool(true) = cond.reduce(stack_frames, &STMT::None)? {
                     //     if let Some(&Token::LBrace) = tokens.peek() {
