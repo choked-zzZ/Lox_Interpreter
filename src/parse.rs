@@ -357,7 +357,8 @@ pub fn pratt_parse<'a>(
                 TokenKind::Binary | TokenKind::Minus => *token,
                 _ => {
                     eprintln!("Not support binary operation {token}");
-                    return Err(2);
+                    break;
+                    // return Err(2);
                 }
             },
         };

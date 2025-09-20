@@ -170,13 +170,12 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
     let mut stack_frames = StackFrames::new();
     let mut statements = Statements { stmts: Vec::new() };
     loop {
-        let res = loop_stmt_parser(&mut tokens, &mut stack_frames, &Token::Eof)?;
+        let res = loop_stmt_parser(&mut tokens, &Token::Eof)?;
         if let ASTNode::Expr(Expression::Atom(Token::Eof)) = res {
             break;
         }
-        println!("{res:?}");
         statements.push(res);
-        println!("{:?}", statements);
+        // println!("{:?}", statements);
     }
     statements.exec(&mut stack_frames)?;
     Ok(())
@@ -184,7 +183,6 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
 
 fn loop_stmt_parser(
     tokens: &mut std::iter::Peekable<std::slice::Iter<'_, Token>>,
-    stack_frames: &mut StackFrames,
     end_token: &Token,
 ) -> Result<ASTNode, i32> {
     let token = *tokens.peek().unwrap();
@@ -210,7 +208,6 @@ fn loop_stmt_parser(
                     }
                 }
                 Token::ReservedWord(ReservedWord::Var) => {
-                    println!("next{}", tokens.peek().unwrap());
                     if let Ok(expr) = pratt_parse(tokens, 0.0) {
                         return Ok(ASTNode::Var {
                             expr: Box::new(ASTNode::Expr(expr)),
@@ -225,16 +222,12 @@ fn loop_stmt_parser(
                     let cond = pratt_parse(tokens, 0.0)?;
                     assert_eq!(Some(&Token::RParen), tokens.next());
                     // _cond.reduce(stack_frames, &STMT::None)?;
-                    let then_branch = loop_stmt_parser(tokens, stack_frames, &Token::RBrace)?;
+                    let then_branch = loop_stmt_parser(tokens, &Token::RBrace)?;
                     let mut else_branch = None;
                     if let Some(Token::ReservedWord(ReservedWord::Else)) = tokens.peek() {
                         tokens.next();
                         assert_eq!(Some(&Token::LBrace), tokens.next());
-                        else_branch = Some(Box::new(loop_stmt_parser(
-                            tokens,
-                            stack_frames,
-                            &Token::RBrace,
-                        )?));
+                        else_branch = Some(Box::new(loop_stmt_parser(tokens, &Token::RBrace)?));
                         assert_eq!(Some(&Token::RBrace), tokens.next());
                     }
                     // if let TokenValueType::Bool(true) = cond.reduce(stack_frames, &STMT::None)? {
@@ -265,7 +258,7 @@ fn loop_stmt_parser(
             // stack_frames.new_frames();
             let mut statements = Statements::new();
             while tokens.peek() != Some(&&Token::RBrace) {
-                let res = loop_stmt_parser(tokens, stack_frames, &Token::Semicolon)?;
+                let res = loop_stmt_parser(tokens, &Token::Semicolon)?;
                 statements.push(res);
             }
             tokens.next();
