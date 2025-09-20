@@ -39,10 +39,8 @@ impl ASTNode {
             }
             ASTNode::Block(stmts) => {
                 stack_frames.new_frames();
-                println!("new");
                 stmts.exec(stack_frames);
                 stack_frames.del_frames();
-                println!("quit");
             }
             ASTNode::Print { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
