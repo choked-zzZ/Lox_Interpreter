@@ -211,7 +211,6 @@ fn loop_stmt_parser(
                     assert_eq!(Some(&Token::RParen), tokens.next());
                     // _cond.reduce(stack_frames, &STMT::None)?;
                     let then_branch = loop_stmt_parser(tokens, stack_frames, &Token::RBrace)?;
-                    println!("then_branch :{:#?}", then_branch);
                     let mut else_branch = None;
                     if let Some(Token::ReservedWord(ReservedWord::Else)) = tokens.peek() {
                         tokens.next();
@@ -251,9 +250,7 @@ fn loop_stmt_parser(
             stack_frames.new_frames();
             let mut statements = Statements::new();
             while tokens.peek() != Some(&&Token::RBrace) {
-                println!("the next token: {:#?}", tokens.peek().unwrap());
                 let res = loop_stmt_parser(tokens, stack_frames, &Token::Semicolon)?;
-                println!("{:#?}", res);
                 statements.push(res);
             }
             tokens.next();
