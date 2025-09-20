@@ -220,8 +220,7 @@ impl Expression {
                                         STMT::Var => {
                                             stack_frames.insert(var_name.clone(), rhs.clone())
                                         }
-                                        // _ => stack_frames.modify(&var_name, rhs.clone())?,
-                                        _ => stack_frames.insert(var_name.clone(), rhs.clone()),
+                                        _ => stack_frames.modify(&var_name, rhs.clone())?,
                                     }
                                     //     frame.insert(var_name, rhs);
                                     //     Ok(TokenValueType::Null)
