@@ -34,7 +34,9 @@ enum ASTNode {
 impl ASTNode {
     fn exec(&self, stack_frames: &mut StackFrames) {
         match self {
-            ASTNode::Expr(expr) => {}
+            ASTNode::Expr(expr) => {
+                expr.reduce(stack_frames, &STMT::None).unwrap();
+            }
             ASTNode::Block(stmts) => stmts.exec(stack_frames),
             ASTNode::Print { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
@@ -161,7 +163,6 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         }
         statements.push(res);
     }
-    println!("{:?}", statements);
     statements.exec(&mut stack_frames);
     Ok(())
 }
@@ -210,6 +211,7 @@ fn loop_stmt_parser(
                     assert_eq!(Some(&Token::RParen), tokens.next());
                     // _cond.reduce(stack_frames, &STMT::None)?;
                     let then_branch = loop_stmt_parser(tokens, stack_frames, &Token::RBrace)?;
+                    println!("then_branch :{:#?}", then_branch);
                     let mut else_branch = None;
                     if let Some(Token::ReservedWord(ReservedWord::Else)) = tokens.peek() {
                         tokens.next();
@@ -237,7 +239,10 @@ fn loop_stmt_parser(
                 _ => todo!("unfinished feature"),
             }
         }
-        TokenKind::Eof => return Ok(ASTNode::Expr(Expression::Atom(Token::Eof))),
+        TokenKind::Eof => {
+            tokens.next();
+            return Ok(ASTNode::Expr(Expression::Atom(Token::Semicolon)));
+        }
         TokenKind::Eol => {
             tokens.next();
         }
@@ -246,7 +251,9 @@ fn loop_stmt_parser(
             stack_frames.new_frames();
             let mut statements = Statements::new();
             while tokens.peek() != Some(&&Token::RBrace) {
+                println!("the next token: {:#?}", tokens.peek().unwrap());
                 let res = loop_stmt_parser(tokens, stack_frames, &Token::Semicolon)?;
+                println!("{:#?}", res);
                 statements.push(res);
             }
             tokens.next();
@@ -263,11 +270,11 @@ fn loop_stmt_parser(
         }
         _ => {
             if let Ok(expr) = pratt_parse(tokens, 0.0) {
-                expr.reduce(stack_frames, &STMT::None)?;
+                return Ok(ASTNode::Expr(expr));
             } else {
                 return Err(65);
             }
         }
     }
-    Ok(ASTNode::Expr(Expression::default()))
+    Ok(ASTNode::Expr(Expression::Atom(Token::Semicolon)))
 }
