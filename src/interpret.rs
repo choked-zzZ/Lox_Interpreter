@@ -37,7 +37,13 @@ impl ASTNode {
             ASTNode::Expr(expr) => {
                 expr.reduce(stack_frames, &STMT::None).unwrap();
             }
-            ASTNode::Block(stmts) => stmts.exec(stack_frames),
+            ASTNode::Block(stmts) => {
+                stack_frames.new_frames();
+                println!("new");
+                stmts.exec(stack_frames);
+                stack_frames.del_frames();
+                println!("quit");
+            }
             ASTNode::Print { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
                     expr.eval(stack_frames, &STMT::Print).unwrap();
@@ -246,14 +252,14 @@ fn loop_stmt_parser(
         }
         TokenKind::LBrace => {
             tokens.next();
-            stack_frames.new_frames();
+            // stack_frames.new_frames();
             let mut statements = Statements::new();
             while tokens.peek() != Some(&&Token::RBrace) {
                 let res = loop_stmt_parser(tokens, stack_frames, &Token::Semicolon)?;
                 statements.push(res);
             }
             tokens.next();
-            stack_frames.del_frames();
+            // stack_frames.del_frames();
             return Ok(ASTNode::Block(statements));
         }
         TokenKind::RBrace => {

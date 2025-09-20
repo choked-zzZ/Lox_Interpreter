@@ -1,7 +1,8 @@
-var hello = 3;
 {
-// new frame created.
-var world = "bar" + "19";
-print world;
+  var hello = 4;
+  {
+    var hello = 5;
+    print hello;
+  }
+  print hello;
 }
-print hello;
