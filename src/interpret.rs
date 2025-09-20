@@ -204,7 +204,7 @@ fn loop_stmt_parser(
                         // expr.eval(stack_frames, &STMT::Print)?;
                     } else {
                         eprintln!("Parse error after the keyword \"print\"");
-                        return Err(66);
+                        return Err(65);
                     }
                 }
                 Token::ReservedWord(ReservedWord::Var) => {
