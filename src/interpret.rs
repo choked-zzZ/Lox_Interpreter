@@ -175,6 +175,8 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
             break;
         }
         statements.push(res);
+        println!("{res}");
+        println!("{:?}", statements);
     }
     statements.exec(&mut stack_frames)?;
     Ok(())
@@ -208,6 +210,7 @@ fn loop_stmt_parser(
                     }
                 }
                 Token::ReservedWord(ReservedWord::Var) => {
+                    println!("next{}", tokens.peek().unwrap());
                     if let Ok(expr) = pratt_parse(tokens, 0.0) {
                         return Ok(ASTNode::Var {
                             expr: Box::new(ASTNode::Expr(expr)),

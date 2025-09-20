@@ -209,9 +209,19 @@ impl Expression {
                                 &Token::Inequal,
                             ),
                             Token::Assign => match (lhs, rhs) {
-                                (TokenValueType::Identifier(_), TokenValueType::Identifier(_)) => {
-                                    eprintln!("Unsupported assignment");
-                                    Err(70)
+                                (
+                                    TokenValueType::Identifier(ident1),
+                                    TokenValueType::Identifier(ident2),
+                                ) => {
+                                    let rhs = stack_frames.get(&ident2);
+                                    if rhs.is_none() {
+                                        return Err(70);
+                                    }
+                                    stack_frames
+                                        .insert(ident1.clone(), rhs.as_ref().unwrap().clone());
+                                    // eprintln!("Unsupported assignment");
+                                    // Err(70)
+                                    Ok(rhs.unwrap())
                                 }
                                 (TokenValueType::Identifier(var_name), rhs) => {
                                     // let var_name = exprs.next().unwrap().get_variable_name()?;

@@ -1,8 +1,5 @@
-{
-  var hello = 4;
-  {
-    var hello = 5;
-    print hello;
-  }
-  print hello;
-}
+var a = 3;
+var b = 3;
+a = b;
+b = a;
+print a + b;
