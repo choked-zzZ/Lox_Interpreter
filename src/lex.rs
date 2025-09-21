@@ -270,8 +270,8 @@ impl TokenValueType {
         match self {
             TokenValueType::Bool(false) | TokenValueType::Nil | TokenValueType::Null => Ok(false),
             TokenValueType::Identifier(ident) => {
-                if stack_frames.get(ident).is_some() {
-                    Ok(true)
+                if let Some(tvt) = stack_frames.get(ident) {
+                    Ok(tvt.bool_val(stack_frames)?)
                 } else {
                     Err(70)
                 }
