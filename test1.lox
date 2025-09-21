@@ -1,1 +1,6 @@
-if (false and "ok") print "a";
+var c = 1;
+while (c < 5) {
+  print c;
+  c = c + 1;
+}
+print "end";

@@ -187,6 +187,7 @@ impl Token {
             Token::RBrace => TokenKind::RBrace,
             Token::ReservedWord(ReservedWord::Print)
             | Token::ReservedWord(ReservedWord::Var)
+            | Token::ReservedWord(ReservedWord::While)
             | Token::ReservedWord(ReservedWord::If) => TokenKind::STMT,
             _ => TokenKind::Atom,
         }

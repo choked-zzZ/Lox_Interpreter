@@ -82,7 +82,14 @@ impl ASTNode {
                 }
                 Ok(())
             }
-            _ => unimplemented!(),
+            ASTNode::While { cond, repeat } => {
+                if let ASTNode::Expr(expr) = cond.as_ref() {
+                    while expr.expr_bool_val(stack_frames, &STMT::None)? {
+                        repeat.exec(stack_frames)?;
+                    }
+                }
+                Ok(())
+            } // _ => unimplemented!(),
         }
     }
 }
@@ -245,6 +252,16 @@ fn loop_stmt_parser(
                         cond: Box::new(ASTNode::Expr(cond)),
                         then_ast: Box::new(then_branch),
                         else_ast: else_branch,
+                    });
+                }
+                Token::ReservedWord(ReservedWord::While) => {
+                    assert_eq!(Some(&Token::LParen), tokens.next());
+                    let cond = pratt_parse(tokens, 0)?;
+                    assert_eq!(Some(&Token::RParen), tokens.next());
+                    let loop_branch = loop_stmt_parser(tokens, &Token::RBrace)?;
+                    return Ok(ASTNode::While {
+                        cond: Box::new(ASTNode::Expr(cond)),
+                        repeat: Box::new(loop_branch),
                     });
                 }
                 _ => todo!("unfinished feature"),
