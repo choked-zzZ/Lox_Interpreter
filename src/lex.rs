@@ -179,6 +179,7 @@ impl Token {
             | Token::Equal
             | Token::Inequal
             | Token::ReservedWord(ReservedWord::Or)
+            | Token::ReservedWord(ReservedWord::And)
             | Token::Assign => TokenKind::Binary,
             Token::LParen => TokenKind::LParen,
             Token::RParen => TokenKind::RParen,
@@ -193,6 +194,7 @@ impl Token {
 
     pub fn infix_bind_power(&self) -> (u32, u32) {
         match self {
+            Token::ReservedWord(ReservedWord::And) => (55, 56),
             Token::ReservedWord(ReservedWord::Or) => (60, 61),
             Token::Assign => (71, 70),
             Token::GreaterThanOrEqual
