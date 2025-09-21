@@ -178,6 +178,7 @@ impl Token {
             | Token::GreaterThanOrEqual
             | Token::Equal
             | Token::Inequal
+            | Token::ReservedWord(ReservedWord::Or)
             | Token::Assign => TokenKind::Binary,
             Token::LParen => TokenKind::LParen,
             Token::RParen => TokenKind::RParen,
@@ -190,17 +191,18 @@ impl Token {
         }
     }
 
-    pub fn infix_bind_power(&self) -> (f32, f32) {
+    pub fn infix_bind_power(&self) -> (u32, u32) {
         match self {
-            Token::Assign => (0.4, 0.3),
+            Token::ReservedWord(ReservedWord::Or) => (60, 61),
+            Token::Assign => (71, 70),
             Token::GreaterThanOrEqual
             | Token::GreaterThan
             | Token::LessThanOrEqual
             | Token::LessThan
             | Token::Inequal
-            | Token::Equal => (0.5, 0.6),
-            Token::Plus | Token::Minus => (1.0, 1.1),
-            Token::Star | Token::Slash => (2.0, 2.1),
+            | Token::Equal => (80, 81),
+            Token::Plus | Token::Minus => (90, 91),
+            Token::Star | Token::Slash => (100, 101),
             t => panic!("This is not a infix token: {t}"),
         }
     }
@@ -260,6 +262,20 @@ pub enum TokenValueType {
 }
 
 impl TokenValueType {
+    pub(crate) fn bool_val(&self, stack_frames: &StackFrames) -> Result<bool, i32> {
+        match self {
+            TokenValueType::Bool(false) | TokenValueType::Nil | TokenValueType::Null => Ok(false),
+            TokenValueType::Identifier(ident) => {
+                if stack_frames.get(ident).is_some() {
+                    Ok(true)
+                } else {
+                    Err(70)
+                }
+            }
+            _ => Ok(true),
+        }
+    }
+
     pub(crate) fn partial_cmp(
         &self,
         other: &Self,

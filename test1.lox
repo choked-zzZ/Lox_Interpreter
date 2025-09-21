@@ -1,5 +1,5 @@
-var a = 3;
-var b = 3;
-a = b;
-b = a;
-print a + b;
+var a = "hello";
+var b = "hello";
+(a = false) or (b = true) or (a = "hello");
+print a;
+print b;

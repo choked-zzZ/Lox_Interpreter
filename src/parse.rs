@@ -96,6 +96,26 @@ impl Expression {
 
                     //  We will match the binary operation in this arm.
                     2 => {
+                        // handle short-circuit operator
+                        if op == &Token::ReservedWord(ReservedWord::Or) {
+                            if exprs
+                                .next()
+                                .unwrap()
+                                .reduce(stack_frames, stmt)?
+                                .bool_val(stack_frames)?
+                                || exprs
+                                    .next()
+                                    .unwrap()
+                                    .reduce(stack_frames, stmt)?
+                                    .bool_val(stack_frames)?
+                            {
+                                return Ok(TokenValueType::Bool(true));
+                            } else {
+                                return Ok(TokenValueType::Bool(false));
+                            }
+                        }
+
+                        // handle normal operator
                         let lhs = match op {
                             Token::Assign => {
                                 exprs.next().unwrap().reduce(stack_frames, &STMT::Var)?
@@ -241,6 +261,13 @@ impl Expression {
                                     Err(70)
                                 }
                             },
+                            Token::ReservedWord(ReservedWord::Or) => {
+                                if lhs.bool_val(stack_frames)? || rhs.bool_val(stack_frames)? {
+                                    Ok(TokenValueType::Bool(true))
+                                } else {
+                                    Ok(TokenValueType::Bool(false))
+                                }
+                            }
                             op => {
                                 eprintln!("Illegal binary operation: {lhs:?} {op} {rhs:?}");
                                 Err(3) // Error code for illegal binary operation
@@ -295,7 +322,7 @@ impl Expression {
 pub fn token_parse(file_contents: &str) -> i32 {
     let lexer = tokenizer(file_contents);
 
-    match pratt_parse(&mut lexer.tokens.iter().peekable(), 0.0) {
+    match pratt_parse(&mut lexer.tokens.iter().peekable(), 0) {
         Ok(expressions) => {
             println!("{expressions}");
             0
@@ -306,7 +333,7 @@ pub fn token_parse(file_contents: &str) -> i32 {
 
 pub fn pratt_parse<'a>(
     tokens: &mut Peekable<impl Iterator<Item = &'a Token>>,
-    min_bp: f32,
+    min_bp: u32,
 ) -> Result<Expression, i32> {
     // println!("next1 {:?}", tokens.peek().unwrap());
     let mut lhs = match tokens.next() {
@@ -317,7 +344,7 @@ pub fn pratt_parse<'a>(
         Some(token) => match token.kind() {
             TokenKind::Atom => Expression::Atom(token.clone()),
             TokenKind::LParen => {
-                let lhs = Expression::Group(Box::new(pratt_parse(tokens, 0.0)?));
+                let lhs = Expression::Group(Box::new(pratt_parse(tokens, 0)?));
                 if let Some(token) = tokens.next() {
                     if *token == Token::RParen {
                         lhs
@@ -331,7 +358,7 @@ pub fn pratt_parse<'a>(
                 }
             }
             TokenKind::Minus | TokenKind::Unary => {
-                Expression::Operation(token.clone(), vec![pratt_parse(tokens, 100.0)?])
+                Expression::Operation(token.clone(), vec![pratt_parse(tokens, u32::MAX)?])
             }
             _ => {
                 eprintln!("Not support operation");

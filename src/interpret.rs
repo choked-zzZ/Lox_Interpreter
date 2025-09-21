@@ -177,6 +177,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         statements.push(res);
         // println!("{:?}", statements);
     }
+    // println!("{:#?}", statements);
     statements.exec(&mut stack_frames)?;
     Ok(())
 }
@@ -197,7 +198,7 @@ fn loop_stmt_parser(
             match token {
                 Token::ReservedWord(ReservedWord::Print) => {
                     // pratt_parse(tokens, 0.0)?.eval()?;
-                    if let Ok(expr) = pratt_parse(tokens, 0.0) {
+                    if let Ok(expr) = pratt_parse(tokens, 0) {
                         return Ok(ASTNode::Print {
                             expr: Box::new(ASTNode::Expr(expr)),
                         });
@@ -208,7 +209,7 @@ fn loop_stmt_parser(
                     }
                 }
                 Token::ReservedWord(ReservedWord::Var) => {
-                    if let Ok(expr) = pratt_parse(tokens, 0.0) {
+                    if let Ok(expr) = pratt_parse(tokens, 0) {
                         return Ok(ASTNode::Var {
                             expr: Box::new(ASTNode::Expr(expr)),
                         });
@@ -219,7 +220,7 @@ fn loop_stmt_parser(
                 }
                 Token::ReservedWord(ReservedWord::If) => {
                     assert_eq!(Some(&Token::LParen), tokens.next());
-                    let cond = pratt_parse(tokens, 0.0)?;
+                    let cond = pratt_parse(tokens, 0)?;
                     assert_eq!(Some(&Token::RParen), tokens.next());
                     // _cond.reduce(stack_frames, &STMT::None)?;
                     let then_branch = loop_stmt_parser(tokens, &Token::RBrace)?;
@@ -272,7 +273,7 @@ fn loop_stmt_parser(
             // stack_frames.del_frames();
         }
         _ => {
-            if let Ok(expr) = pratt_parse(tokens, 0.0) {
+            if let Ok(expr) = pratt_parse(tokens, 0) {
                 return Ok(ASTNode::Expr(expr));
             } else {
                 return Err(65);
