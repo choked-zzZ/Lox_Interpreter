@@ -221,11 +221,17 @@ fn loop_stmt_parser(
     tokens: &mut std::iter::Peekable<std::slice::Iter<'_, Token>>,
     end_token: &Token,
 ) -> Result<ASTNode, i32> {
-    let token = *tokens.peek().unwrap();
+    // let token = *tokens.peek().unwrap();
+    let token;
+    if let Some(&tk) = (*tokens).peek() {
+        token = tk;
+    } else {
+        return Ok(ASTNode::Expr(Expression::Atom(Token::Eof)));
+    }
     // println!("{token}");
     if token == end_token {
         tokens.next();
-        return Ok(ASTNode::Expr(Expression::Atom(end_token.clone())));
+        return Ok(ASTNode::Expr(Expression::Null));
     }
     match token.kind() {
         TokenKind::STMT => {
@@ -290,13 +296,16 @@ fn loop_stmt_parser(
                 Token::ReservedWord(ReservedWord::For) => {
                     assert_eq!(Some(&Token::LParen), tokens.next());
                     let init = loop_stmt_parser(tokens, &Token::Semicolon)?;
+                    // println!("{:?} {}", init, tokens.peek().unwrap());
                     let cond = loop_stmt_parser(tokens, &Token::Semicolon)?;
+                    // println!("{:?} {}", cond, tokens.peek().unwrap());
                     let mut incr = ASTNode::Expr(Expression::Null);
                     {
                         if tokens.peek() != Some(&&Token::RParen) {
                             incr = loop_stmt_parser(tokens, &Token::RParen)?;
                         }
                     }
+                    // println!("{:?} {}", incr, tokens.peek().unwrap());
                     assert_eq!(Some(&Token::RParen), tokens.next());
                     let loop_branch = loop_stmt_parser(tokens, &Token::RBrace)?;
                     return Ok(ASTNode::For {
