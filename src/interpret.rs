@@ -106,6 +106,13 @@ impl ASTNode {
                 incr,
                 repeat,
             } => {
+                if !matches!(init.as_ref(), ASTNode::Var { expr: _ } | ASTNode::Expr(_))
+                    || !matches!(cond.as_ref(), ASTNode::Expr(_))
+                    || !matches!(incr.as_ref(), ASTNode::Expr(_))
+                    || matches!(repeat.as_ref(), ASTNode::Var { expr: _ })
+                {
+                    return Err(65);
+                }
                 init.exec(stack_frames)?;
                 if let ASTNode::Expr(expr) = cond.as_ref() {
                     while expr.expr_bool_val(stack_frames, &STMT::None)? {
@@ -242,6 +249,9 @@ fn loop_stmt_parser(
                 Token::ReservedWord(ReservedWord::Print) => {
                     // pratt_parse(tokens, 0.0)?.eval()?;
                     if let Ok(expr) = pratt_parse(tokens, 0) {
+                        if expr == Expression::Null {
+                            return Err(65);
+                        }
                         return Ok(ASTNode::Print {
                             expr: Box::new(ASTNode::Expr(expr)),
                         });
