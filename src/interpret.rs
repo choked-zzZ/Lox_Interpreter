@@ -309,6 +309,9 @@ fn loop_stmt_parser(
                     assert_eq!(Some(&Token::LParen), tokens.next());
                     let init = loop_stmt_parser(tokens, &Token::Semicolon)?;
                     // println!("{:?} {}", init, tokens.peek().unwrap());
+                    if let Some(Token::Semicolon) = tokens.peek() {
+                        tokens.next();
+                    }
                     let cond = loop_stmt_parser(tokens, &Token::Semicolon)?;
                     // println!("{:?} {}", cond, tokens.peek().unwrap());
                     if let Some(Token::Semicolon) = tokens.peek() {
