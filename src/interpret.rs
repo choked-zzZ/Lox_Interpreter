@@ -54,11 +54,13 @@ impl ASTNode {
             }
             ASTNode::Print { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
-                    if expr.eval(stack_frames, &STMT::Print).is_err() {
-                        Err(70)
-                    } else {
-                        Ok(())
-                    }
+                    expr.eval(stack_frames, &STMT::Print)?;
+                    Ok(())
+                    // if expr.eval(stack_frames, &STMT::Print).is_err() {
+                    //     Err(70)
+                    // } else {
+                    //     Ok(())
+                    // }
                     // println!("{}", expr.eval(&mut stack_frames, &STMT::Print).unwrap());
                 }
                 _ => unreachable!(),
