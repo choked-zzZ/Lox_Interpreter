@@ -98,21 +98,15 @@ impl Expression {
                     2 => {
                         // handle short-circuit operator
                         if op == &Token::ReservedWord(ReservedWord::Or) {
-                            if exprs
-                                .next()
-                                .unwrap()
-                                .reduce(stack_frames, stmt)?
-                                .bool_val(stack_frames)?
-                                || exprs
-                                    .next()
-                                    .unwrap()
-                                    .reduce(stack_frames, stmt)?
-                                    .bool_val(stack_frames)?
-                            {
-                                return Ok(TokenValueType::Bool(true));
-                            } else {
-                                return Ok(TokenValueType::Bool(false));
+                            let lhs = exprs.next().unwrap().reduce(stack_frames, stmt)?;
+                            if lhs.bool_val(stack_frames)? {
+                                return Ok(lhs);
                             }
+                            let rhs = exprs.next().unwrap().reduce(stack_frames, stmt)?;
+                            if rhs.bool_val(stack_frames)? {
+                                return Ok(rhs);
+                            }
+                            return Ok(TokenValueType::Bool(false));
                         }
 
                         // handle normal operator
