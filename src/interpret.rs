@@ -29,6 +29,12 @@ enum ASTNode {
         cond: Box<ASTNode>,
         repeat: Box<ASTNode>,
     },
+    For {
+        init: Box<ASTNode>,
+        cond: Box<ASTNode>,
+        incr: Box<ASTNode>,
+        repeat: Box<ASTNode>,
+    },
 }
 
 impl ASTNode {
@@ -89,7 +95,22 @@ impl ASTNode {
                     }
                 }
                 Ok(())
-            } // _ => unimplemented!(),
+            }
+            ASTNode::For {
+                init,
+                cond,
+                incr,
+                repeat,
+            } => {
+                init.exec(stack_frames)?;
+                if let ASTNode::Expr(expr) = cond.as_ref() {
+                    while expr.expr_bool_val(stack_frames, &STMT::None)? {
+                        repeat.exec(stack_frames)?;
+                        incr.exec(stack_frames)?;
+                    }
+                }
+                Ok(())
+            }
         }
     }
 }
@@ -261,6 +282,20 @@ fn loop_stmt_parser(
                     let loop_branch = loop_stmt_parser(tokens, &Token::RBrace)?;
                     return Ok(ASTNode::While {
                         cond: Box::new(ASTNode::Expr(cond)),
+                        repeat: Box::new(loop_branch),
+                    });
+                }
+                Token::ReservedWord(ReservedWord::For) => {
+                    assert_eq!(Some(&Token::LParen), tokens.next());
+                    let init = loop_stmt_parser(tokens, &Token::Semicolon)?;
+                    let cond = loop_stmt_parser(tokens, &Token::Semicolon)?;
+                    let incr = loop_stmt_parser(tokens, &Token::RParen)?;
+                    assert_eq!(Some(&Token::RParen), tokens.next());
+                    let loop_branch = loop_stmt_parser(tokens, &Token::RBrace)?;
+                    return Ok(ASTNode::For {
+                        init: Box::new(init),
+                        cond: Box::new(cond),
+                        incr: Box::new(incr),
                         repeat: Box::new(loop_branch),
                     });
                 }

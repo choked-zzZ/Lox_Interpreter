@@ -4,6 +4,7 @@ use std::{fmt::Display, iter::Peekable};
 
 #[derive(Debug)]
 pub enum Expression {
+    Null,
     Atom(Token),
     Operation(Token, Vec<Expression>),
     Group(Box<Expression>),
@@ -25,6 +26,7 @@ impl Display for Expression {
                 _ => unreachable!(),
             },
             Expression::Group(expr) => write!(f, "(group {})", expr),
+            Expression::Null => write!(f, ""),
         }
     }
 }
@@ -38,6 +40,7 @@ impl Expression {
                 .as_ref()
                 .reduce(stack_frames, stmt)?
                 .bool_val(stack_frames),
+            Expression::Null => unreachable!(),
         }
     }
 
@@ -301,6 +304,7 @@ impl Expression {
             // The recursive call on a group already returns a Result,
             // so we can just return it directly.
             Expression::Group(expr) => expr.reduce(stack_frames, stmt),
+            Expression::Null => unreachable!(),
         }
     }
 
@@ -373,8 +377,9 @@ pub fn pratt_parse<'a>(
             TokenKind::Minus | TokenKind::Unary => {
                 Expression::Operation(token.clone(), vec![pratt_parse(tokens, u32::MAX)?])
             }
+            TokenKind::Eol => return Ok(Expression::Null),
             _ => {
-                eprintln!("Not support operation");
+                eprintln!("Not support operation {token}");
                 return Err(1);
             }
         },
