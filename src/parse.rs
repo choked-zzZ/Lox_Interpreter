@@ -304,7 +304,7 @@ impl Expression {
             // The recursive call on a group already returns a Result,
             // so we can just return it directly.
             Expression::Group(expr) => expr.reduce(stack_frames, stmt),
-            Expression::Null => unreachable!(),
+            Expression::Null => Err(65),
         }
     }
 
