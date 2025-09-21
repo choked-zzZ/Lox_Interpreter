@@ -2,7 +2,7 @@ use crate::interpret::*;
 use crate::lex::*;
 use std::{fmt::Display, iter::Peekable};
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum Expression {
     Null,
     Atom(Token),
@@ -377,7 +377,7 @@ pub fn pratt_parse<'a>(
             TokenKind::Minus | TokenKind::Unary => {
                 Expression::Operation(token.clone(), vec![pratt_parse(tokens, u32::MAX)?])
             }
-            TokenKind::Eol => return Ok(Expression::Null),
+            TokenKind::Eol | TokenKind::RParen => return Ok(Expression::Null),
             _ => {
                 eprintln!("Not support operation {token}");
                 return Err(1);
@@ -401,7 +401,7 @@ pub fn pratt_parse<'a>(
                 TokenKind::STMT => break,
                 TokenKind::Binary | TokenKind::Minus => *token,
                 _ => {
-                    eprintln!("Not support binary operation {token}");
+                    eprintln!("Not support binary operation {token} and {lhs}");
                     break;
                     // return Err(2);
                 }

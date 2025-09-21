@@ -41,7 +41,9 @@ impl ASTNode {
     fn exec(&self, stack_frames: &mut StackFrames) -> Result<(), i32> {
         match self {
             ASTNode::Expr(expr) => {
-                expr.reduce(stack_frames, &STMT::None)?;
+                if expr != &Expression::Null {
+                    expr.reduce(stack_frames, &STMT::None)?;
+                }
                 Ok(())
             }
             ASTNode::Block(stmts) => {
@@ -289,7 +291,12 @@ fn loop_stmt_parser(
                     assert_eq!(Some(&Token::LParen), tokens.next());
                     let init = loop_stmt_parser(tokens, &Token::Semicolon)?;
                     let cond = loop_stmt_parser(tokens, &Token::Semicolon)?;
-                    let incr = loop_stmt_parser(tokens, &Token::RParen)?;
+                    let mut incr = ASTNode::Expr(Expression::Null);
+                    {
+                        if tokens.peek() != Some(&&Token::RParen) {
+                            incr = loop_stmt_parser(tokens, &Token::RParen)?;
+                        }
+                    }
                     assert_eq!(Some(&Token::RParen), tokens.next());
                     let loop_branch = loop_stmt_parser(tokens, &Token::RBrace)?;
                     return Ok(ASTNode::For {
@@ -329,6 +336,7 @@ fn loop_stmt_parser(
             // tokens.next();
             // stack_frames.del_frames();
         }
+        // TokenKind::RParen => return Ok(ASTNode::Expr(Expression::Null)),
         _ => {
             if let Ok(expr) = pratt_parse(tokens, 0) {
                 return Ok(ASTNode::Expr(expr));
