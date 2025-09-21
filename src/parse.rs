@@ -30,13 +30,16 @@ impl Display for Expression {
 }
 
 impl Expression {
-    // fn get_variable_name(&self) -> Result<String, i32> {
-    //     if let Expression::Atom(Token::Identifier(var_name)) = self {
-    //         Ok(var_name.clone())
-    //     } else {
-    //         Err(1)
-    //     }
-    // }
+    pub fn expr_bool_val(&self, stack_frames: &mut StackFrames, stmt: &STMT) -> Result<bool, i32> {
+        match self {
+            Expression::Atom(token) => token.value_type().bool_val(stack_frames),
+            Expression::Operation(_, _) => self.reduce(stack_frames, stmt)?.bool_val(stack_frames),
+            Expression::Group(expr) => expr
+                .as_ref()
+                .reduce(stack_frames, stmt)?
+                .bool_val(stack_frames),
+        }
+    }
 
     pub fn reduce(
         &self,

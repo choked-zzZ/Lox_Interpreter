@@ -69,11 +69,16 @@ impl ASTNode {
                 else_ast,
             } => {
                 if let ASTNode::Expr(expr) = cond.as_ref() {
-                    if let Ok(TokenValueType::Bool(true)) = expr.reduce(stack_frames, &STMT::None) {
+                    if expr.expr_bool_val(stack_frames, &STMT::None)? {
                         then_ast.exec(stack_frames)?;
                     } else if let Some(else_ast) = else_ast {
                         else_ast.exec(stack_frames)?;
                     }
+                    // if let Ok(TokenValueType::Bool(true)) = expr.reduce(stack_frames, &STMT::None) {
+                    //     then_ast.exec(stack_frames)?;
+                    // } else if let Some(else_ast) = else_ast {
+                    //     else_ast.exec(stack_frames)?;
+                    // }
                 }
                 Ok(())
             }
