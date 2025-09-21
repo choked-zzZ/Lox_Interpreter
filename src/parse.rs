@@ -111,6 +111,22 @@ impl Expression {
                             }
                             return Ok(TokenValueType::Bool(false));
                         }
+                        if op == &Token::ReservedWord(ReservedWord::And) {
+                            if !exprs
+                                .next()
+                                .unwrap()
+                                .reduce(stack_frames, stmt)?
+                                .bool_val(stack_frames)?
+                            {
+                                return Ok(TokenValueType::Bool(false));
+                            }
+                            let rhs = exprs.next().unwrap().reduce(stack_frames, stmt)?;
+                            if rhs.bool_val(stack_frames)? {
+                                return Ok(rhs);
+                            } else {
+                                return Ok(TokenValueType::Bool(false));
+                            }
+                        }
 
                         // handle normal operator
                         let lhs = match op {
