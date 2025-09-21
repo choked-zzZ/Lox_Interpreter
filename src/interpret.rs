@@ -311,6 +311,9 @@ fn loop_stmt_parser(
                     // println!("{:?} {}", init, tokens.peek().unwrap());
                     let cond = loop_stmt_parser(tokens, &Token::Semicolon)?;
                     // println!("{:?} {}", cond, tokens.peek().unwrap());
+                    if let Some(Token::Semicolon) = tokens.peek() {
+                        tokens.next();
+                    }
                     let mut incr = ASTNode::Expr(Expression::Null);
                     {
                         if tokens.peek() != Some(&&Token::RParen) {

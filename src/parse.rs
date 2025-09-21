@@ -286,7 +286,7 @@ impl Expression {
                             }
                             op => {
                                 eprintln!("Illegal binary operation: {lhs:?} {op} {rhs:?}");
-                                Err(3) // Error code for illegal binary operation
+                                Err(70) // Error code for illegal binary operation
                             }
                         }
                     }
