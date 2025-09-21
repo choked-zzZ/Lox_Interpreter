@@ -308,12 +308,15 @@ fn loop_stmt_parser(
                 Token::ReservedWord(ReservedWord::For) => {
                     assert_eq!(Some(&Token::LParen), tokens.next());
                     let init = loop_stmt_parser(tokens, &Token::Semicolon)?;
-                    // println!("{:?} {}", init, tokens.peek().unwrap());
-                    if let Some(Token::Semicolon) = tokens.peek() {
-                        tokens.next();
+                    if !matches!(init, ASTNode::Var { expr: _ } | ASTNode::Expr(_)) {
+                        return Err(65);
                     }
+                    // println!("{:?} {}", init, tokens.peek().unwrap());
                     let cond = loop_stmt_parser(tokens, &Token::Semicolon)?;
                     // println!("{:?} {}", cond, tokens.peek().unwrap());
+                    if !matches!(cond, ASTNode::Expr(_)) {
+                        return Err(65);
+                    }
                     if let Some(Token::Semicolon) = tokens.peek() {
                         tokens.next();
                     }
@@ -323,9 +326,15 @@ fn loop_stmt_parser(
                             incr = loop_stmt_parser(tokens, &Token::RParen)?;
                         }
                     }
+                    if !matches!(cond, ASTNode::Expr(_)) {
+                        return Err(65);
+                    }
                     // println!("{:?} {}", incr, tokens.peek().unwrap());
                     assert_eq!(Some(&Token::RParen), tokens.next());
                     let loop_branch = loop_stmt_parser(tokens, &Token::RBrace)?;
+                    if matches!(loop_branch, ASTNode::Var { expr: _ }) {
+                        return Err(65);
+                    }
                     return Ok(ASTNode::For {
                         init: Box::new(init),
                         cond: Box::new(cond),
