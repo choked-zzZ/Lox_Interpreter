@@ -2,11 +2,17 @@ use crate::interpret::*;
 use crate::lex::*;
 use std::{fmt::Display, iter::Peekable};
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub enum Expression {
     Null,
     Atom(Token),
     Operation(Token, Vec<Expression>),
+    // FunCall(Identifier, Func_V_Type),
+
+    FunCall {
+        ident: Token,
+        args: 
+    }
     Group(Box<Expression>),
 }
 
@@ -26,6 +32,10 @@ impl Display for Expression {
                 _ => unreachable!(),
             },
             Expression::Group(expr) => write!(f, "(group {})", expr),
+            Expression::FunCall(ident, value_type) => match value_type {
+                ValueType::Func { args, stmts } => write!(f, "{ident}({:?}) {stmts:?}", args),
+                _ => unreachable!(),
+            },
             Expression::Null => write!(f, ""),
         }
     }
@@ -40,25 +50,25 @@ impl Expression {
                 .as_ref()
                 .reduce(stack_frames, stmt)?
                 .bool_val(stack_frames),
+            Expression::FunCall(_vt) => todo!(),
             Expression::Null => unreachable!(),
         }
     }
 
-    pub fn reduce(
-        &self,
-        stack_frames: &mut StackFrames,
-        stmt: &STMT,
-    ) -> Result<TokenValueType, i32> {
+    pub fn reduce(&self, stack_frames: &mut StackFrames, stmt: &STMT) -> Result<ValueType, i32> {
         match self {
             // Expression::Atom(token) => Ok(token.value_type()),
             Expression::Atom(token) => match token {
                 Token::Identifier(ref var_name) => {
                     if stmt == &STMT::Var {
                         if stack_frames.get(var_name).is_none() {
-                            stack_frames.insert(var_name.clone(), TokenValueType::Nil);
+                            stack_frames.insert(var_name.clone(), ValueType::Nil);
                         }
                         Ok(token.value_type())
                     } else if let Some(tvt) = stack_frames.get(var_name) {
+                        match tvt {
+                            ValueType::Func { args, stmts } => {}
+                        }
                         Ok(tvt.clone())
                     } else {
                         Ok(token.value_type())
@@ -79,19 +89,13 @@ impl Expression {
                              * false, and other object will be treat as true.
                              * */
                             (Token::Negation, token_value) => match token_value {
-                                TokenValueType::Bool(bool) => Ok(TokenValueType::Bool(!bool)),
-                                TokenValueType::Nil | TokenValueType::Null => {
-                                    Ok(TokenValueType::Bool(true))
-                                }
-                                _ => Ok(TokenValueType::Bool(false)),
+                                ValueType::Bool(bool) => Ok(ValueType::Bool(!bool)),
+                                ValueType::Nil | ValueType::Null => Ok(ValueType::Bool(true)),
+                                _ => Ok(ValueType::Bool(false)),
                             },
 
-                            (Token::Minus, TokenValueType::Int(int)) => {
-                                Ok(TokenValueType::Int(-int))
-                            }
-                            (Token::Minus, TokenValueType::Float(float)) => {
-                                Ok(TokenValueType::Float(-float))
-                            }
+                            (Token::Minus, ValueType::Int(int)) => Ok(ValueType::Int(-int)),
+                            (Token::Minus, ValueType::Float(float)) => Ok(ValueType::Float(-float)),
 
                             (op, result) => {
                                 eprintln!("Illegal unary operation: {op} {result:?}");
@@ -112,7 +116,7 @@ impl Expression {
                             if rhs.bool_val(stack_frames)? {
                                 return Ok(rhs);
                             }
-                            return Ok(TokenValueType::Bool(false));
+                            return Ok(ValueType::Bool(false));
                         }
                         if op == &Token::ReservedWord(ReservedWord::And) {
                             if !exprs
@@ -121,13 +125,13 @@ impl Expression {
                                 .reduce(stack_frames, stmt)?
                                 .bool_val(stack_frames)?
                             {
-                                return Ok(TokenValueType::Bool(false));
+                                return Ok(ValueType::Bool(false));
                             }
                             let rhs = exprs.next().unwrap().reduce(stack_frames, stmt)?;
                             if rhs.bool_val(stack_frames)? {
                                 return Ok(rhs);
                             } else {
-                                return Ok(TokenValueType::Bool(false));
+                                return Ok(ValueType::Bool(false));
                             }
                         }
 
@@ -141,12 +145,12 @@ impl Expression {
                         let rhs = exprs.next().unwrap().reduce(stack_frames, &STMT::None)?;
                         match op {
                             Token::Star => match (lhs, rhs) {
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
-                                    Ok(TokenValueType::Int(int1 * int2))
+                                (ValueType::Int(int1), ValueType::Int(int2)) => {
+                                    Ok(ValueType::Int(int1 * int2))
                                 }
-                                (TokenValueType::Float(float), TokenValueType::Int(int))
-                                | (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Float(float * (int as f64)))
+                                (ValueType::Float(float), ValueType::Int(int))
+                                | (ValueType::Int(int), ValueType::Float(float)) => {
+                                    Ok(ValueType::Float(float * (int as f64)))
                                 }
                                 (lhs, rhs) => {
                                     eprintln!(
@@ -156,18 +160,18 @@ impl Expression {
                                 }
                             },
                             Token::Slash => match (lhs, rhs) {
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
+                                (ValueType::Int(int1), ValueType::Int(int2)) => {
                                     if int1 % int2 == 0 {
-                                        Ok(TokenValueType::Int(int1 / int2))
+                                        Ok(ValueType::Int(int1 / int2))
                                     } else {
-                                        Ok(TokenValueType::Float((int1 as f64) / (int2 as f64)))
+                                        Ok(ValueType::Float((int1 as f64) / (int2 as f64)))
                                     }
                                 }
-                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
-                                    Ok(TokenValueType::Float(float / (int as f64)))
+                                (ValueType::Float(float), ValueType::Int(int)) => {
+                                    Ok(ValueType::Float(float / (int as f64)))
                                 }
-                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Float((int as f64) / float))
+                                (ValueType::Int(int), ValueType::Float(float)) => {
+                                    Ok(ValueType::Float((int as f64) / float))
                                 }
                                 (lhs, rhs) => {
                                     eprintln!(
@@ -177,15 +181,15 @@ impl Expression {
                                 }
                             },
                             Token::Plus => match (lhs, rhs) {
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
-                                    Ok(TokenValueType::Int(int1 + int2))
+                                (ValueType::Int(int1), ValueType::Int(int2)) => {
+                                    Ok(ValueType::Int(int1 + int2))
                                 }
-                                (TokenValueType::Float(float), TokenValueType::Int(int))
-                                | (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Float((int as f64) + float))
+                                (ValueType::Float(float), ValueType::Int(int))
+                                | (ValueType::Int(int), ValueType::Float(float)) => {
+                                    Ok(ValueType::Float((int as f64) + float))
                                 }
-                                (TokenValueType::String(s1), TokenValueType::String(s2)) => {
-                                    Ok(TokenValueType::String(s1 + s2.as_str()))
+                                (ValueType::String(s1), ValueType::String(s2)) => {
+                                    Ok(ValueType::String(s1 + s2.as_str()))
                                 }
                                 (lhs, rhs) => {
                                     eprintln!(
@@ -195,14 +199,14 @@ impl Expression {
                                 }
                             },
                             Token::Minus => match (lhs, rhs) {
-                                (TokenValueType::Int(int1), TokenValueType::Int(int2)) => {
-                                    Ok(TokenValueType::Int(int1 - int2))
+                                (ValueType::Int(int1), ValueType::Int(int2)) => {
+                                    Ok(ValueType::Int(int1 - int2))
                                 }
-                                (TokenValueType::Float(float), TokenValueType::Int(int)) => {
-                                    Ok(TokenValueType::Float(float - (int as f64)))
+                                (ValueType::Float(float), ValueType::Int(int)) => {
+                                    Ok(ValueType::Float(float - (int as f64)))
                                 }
-                                (TokenValueType::Int(int), TokenValueType::Float(float)) => {
-                                    Ok(TokenValueType::Float((int as f64) - float))
+                                (ValueType::Int(int), ValueType::Float(float)) => {
+                                    Ok(ValueType::Float((int as f64) - float))
                                 }
                                 (lhs, rhs) => {
                                     eprintln!(
@@ -211,44 +215,35 @@ impl Expression {
                                     Err(70)
                                 }
                             },
-                            Token::LessThan => TokenValueType::partial_cmp(
-                                &lhs,
-                                &rhs,
-                                stack_frames,
-                                &Token::LessThan,
-                            ),
-                            Token::LessThanOrEqual => TokenValueType::partial_cmp(
+                            Token::LessThan => {
+                                ValueType::partial_cmp(&lhs, &rhs, stack_frames, &Token::LessThan)
+                            }
+                            Token::LessThanOrEqual => ValueType::partial_cmp(
                                 &lhs,
                                 &rhs,
                                 stack_frames,
                                 &Token::LessThanOrEqual,
                             ),
-                            Token::GreaterThan => TokenValueType::partial_cmp(
+                            Token::GreaterThan => ValueType::partial_cmp(
                                 &lhs,
                                 &rhs,
                                 stack_frames,
                                 &Token::GreaterThan,
                             ),
-                            Token::GreaterThanOrEqual => TokenValueType::partial_cmp(
+                            Token::GreaterThanOrEqual => ValueType::partial_cmp(
                                 &lhs,
                                 &rhs,
                                 stack_frames,
                                 &Token::GreaterThanOrEqual,
                             ),
                             Token::Equal => {
-                                TokenValueType::partial_cmp(&lhs, &rhs, stack_frames, &Token::Equal)
+                                ValueType::partial_cmp(&lhs, &rhs, stack_frames, &Token::Equal)
                             }
-                            Token::Inequal => TokenValueType::partial_cmp(
-                                &lhs,
-                                &rhs,
-                                stack_frames,
-                                &Token::Inequal,
-                            ),
+                            Token::Inequal => {
+                                ValueType::partial_cmp(&lhs, &rhs, stack_frames, &Token::Inequal)
+                            }
                             Token::Assign => match (lhs, rhs) {
-                                (
-                                    TokenValueType::Identifier(ident1),
-                                    TokenValueType::Identifier(ident2),
-                                ) => {
+                                (ValueType::Identifier(ident1), ValueType::Identifier(ident2)) => {
                                     let rhs = stack_frames.get(&ident2);
                                     if rhs.is_none() {
                                         return Err(70);
@@ -259,7 +254,7 @@ impl Expression {
                                     // Err(70)
                                     Ok(rhs.unwrap())
                                 }
-                                (TokenValueType::Identifier(var_name), rhs) => {
+                                (ValueType::Identifier(var_name), rhs) => {
                                     // let var_name = exprs.next().unwrap().get_variable_name()?;
                                     // println!("{var_name}");
                                     match stmt {
@@ -279,9 +274,9 @@ impl Expression {
                             },
                             Token::ReservedWord(ReservedWord::Or) => {
                                 if lhs.bool_val(stack_frames)? || rhs.bool_val(stack_frames)? {
-                                    Ok(TokenValueType::Bool(true))
+                                    Ok(ValueType::Bool(true))
                                 } else {
-                                    Ok(TokenValueType::Bool(false))
+                                    Ok(ValueType::Bool(false))
                                 }
                             }
                             op => {
@@ -305,32 +300,35 @@ impl Expression {
             // so we can just return it directly.
             Expression::Group(expr) => expr.reduce(stack_frames, stmt),
             Expression::Null => Err(65),
+            Expression::FunCall(_, _) => {}
         }
     }
 
     pub fn eval(&self, stack_frames: &mut StackFrames, stmt: &STMT) -> Result<(), i32> {
         match self.reduce(stack_frames, stmt)? {
-            TokenValueType::Int(int) => println!("{int}"),
-            TokenValueType::Float(float) => println!("{float}"),
-            TokenValueType::Bool(bool) => println!("{bool}"),
-            TokenValueType::String(s) => println!("{s}"),
-            TokenValueType::Nil => println!("nil"),
-            TokenValueType::Null => {}
-            TokenValueType::Identifier(var_name) => {
+            ValueType::Int(int) => println!("{int}"),
+            ValueType::Float(float) => println!("{float}"),
+            ValueType::Bool(bool) => println!("{bool}"),
+            ValueType::String(s) => println!("{s}"),
+            ValueType::Nil => println!("nil"),
+            ValueType::Null => {}
+            ValueType::Identifier(var_name) => {
                 // println!("{}", frame.get(&var_name).unwrap_or(&TokenValueType::Nil))
-                match stack_frames.get(&var_name).unwrap_or(TokenValueType::Nil) {
-                    TokenValueType::Int(int) => println!("{int}"),
-                    TokenValueType::Float(float) => println!("{float}"),
-                    TokenValueType::Bool(bool) => println!("{bool}"),
-                    TokenValueType::String(s) => println!("{s}"),
-                    TokenValueType::Nil => {
+                match stack_frames.get(&var_name).unwrap_or(ValueType::Nil) {
+                    ValueType::Int(int) => println!("{int}"),
+                    ValueType::Float(float) => println!("{float}"),
+                    ValueType::Bool(bool) => println!("{bool}"),
+                    ValueType::String(s) => println!("{s}"),
+                    ValueType::Nil => {
                         eprintln!("Undefined variable \'{var_name}\'.");
                         return Err(70);
                     }
-                    TokenValueType::Null => {}
-                    TokenValueType::Identifier(_) => unreachable!(),
+                    ValueType::Null => {}
+                    ValueType::Identifier(_) => unreachable!(),
+                    ValueType::Func { .. } => unreachable!(),
                 }
             }
+            ValueType::Func { .. } => unreachable!(),
         }
         Ok(())
     }
@@ -394,11 +392,27 @@ pub fn pratt_parse<'a>(
                     // println!("{:?}", tokens.peek());
                     break;
                 }
-                TokenKind::Eof => break,
-                TokenKind::LBrace => break,
-                TokenKind::RParen => break,
-                TokenKind::RBrace => break,
-                TokenKind::STMT => break,
+                TokenKind::Eof
+                | TokenKind::LBrace
+                | TokenKind::RParen
+                | TokenKind::RBrace
+                | TokenKind::STMT => break,
+                TokenKind::LParen => {
+                    if matches!(
+                        lhs,
+                        Expression::Atom(Token::Identifier(_)) | Expression::FunCall(_)
+                    ) {
+                        tokens.next();
+                        let mut args = Vec::new();
+                        while tokens.peek() != Some(&&Token::RParen) {
+                            args.push(pratt_parse(tokens, 0)?);
+                        }
+                        // lhs = Expression::FunCall(ValueType::Func { ident: (), args: () } Box::new(lhs), args);
+                        continue;
+                    } else {
+                        break;
+                    }
+                }
                 TokenKind::Binary | TokenKind::Minus => *token,
                 _ => {
                     eprintln!("Not support binary operation {token} and {lhs}");

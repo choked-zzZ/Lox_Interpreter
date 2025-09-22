@@ -1,6 +1,7 @@
 use crate::lex::*;
 use crate::parse::*;
 use std::collections::HashMap;
+use std::time::SystemTime;
 
 pub fn interpret(file_contents: &str) -> i32 {
     if let Err(exit_code) = statement_parser(tokenizer(file_contents)) {
@@ -10,7 +11,7 @@ pub fn interpret(file_contents: &str) -> i32 {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Clone)]
 enum ASTNode {
     Expr(Expression),
     Block(Statements),
@@ -34,6 +35,10 @@ enum ASTNode {
         cond: Box<ASTNode>,
         incr: Box<ASTNode>,
         repeat: Box<ASTNode>,
+    },
+    Fun {
+        ident: Expression,
+        args: Vec<ASTNode>,
     },
 }
 
@@ -84,11 +89,6 @@ impl ASTNode {
                     } else if let Some(else_ast) = else_ast {
                         else_ast.exec(stack_frames)?;
                     }
-                    // if let Ok(TokenValueType::Bool(true)) = expr.reduce(stack_frames, &STMT::None) {
-                    //     then_ast.exec(stack_frames)?;
-                    // } else if let Some(else_ast) = else_ast {
-                    //     else_ast.exec(stack_frames)?;
-                    // }
                 }
                 Ok(())
             }
@@ -106,13 +106,14 @@ impl ASTNode {
                 incr,
                 repeat,
             } => {
-                if !matches!(init.as_ref(), ASTNode::Var { expr: _ } | ASTNode::Expr(_))
-                    || !matches!(cond.as_ref(), ASTNode::Expr(_))
-                    || !matches!(incr.as_ref(), ASTNode::Expr(_))
-                    || matches!(repeat.as_ref(), ASTNode::Var { expr: _ })
-                {
-                    return Err(65);
-                }
+                // This will tell you the constraint of some parts of for loop
+                // if !matches!(init.as_ref(), ASTNode::Var { expr: _ } | ASTNode::Expr(_))
+                //     || !matches!(cond.as_ref(), ASTNode::Expr(_))
+                //     || !matches!(incr.as_ref(), ASTNode::Expr(_))
+                //     || matches!(repeat.as_ref(), ASTNode::Var { expr: _ })
+                // {
+                //     return Err(65);
+                // }
                 init.exec(stack_frames)?;
                 if let ASTNode::Expr(expr) = cond.as_ref() {
                     while expr.expr_bool_val(stack_frames, &STMT::None)? {
@@ -122,13 +123,28 @@ impl ASTNode {
                 }
                 Ok(())
             }
+            ASTNode::Fun { ident, args } => todo!(),
         }
     }
+
+    // fn call(&self, stack_frames: &mut StackFrames) -> Result<Self, i32> {
+    //     // Only the function can be called.
+    //     assert!(matches!(self, ASTNode::Fun { ident: _, args: _ }));
+    //     if let ASTNode::Fun { ident, args } = self {
+    //         if let Expression::FunCall(_, _) = ident {
+    //             ident.c
+    //         }
+    //         return Ok(ASTNode::Expr(Expression::Atom(Token::Identifier(
+    //             "UNIX_EPOCH".to_owned(),
+    //         ))));
+    //     }
+    //     Ok(ASTNode::Expr(Expression::Null))
+    // }
 }
 
-#[derive(Debug)]
-struct Statements {
-    stmts: Vec<ASTNode>,
+#[derive(Debug, PartialEq, Clone)]
+pub struct Statements {
+    pub stmts: Vec<ASTNode>,
 }
 
 impl Statements {
@@ -157,7 +173,7 @@ pub enum STMT {
 
 #[derive(Debug)]
 pub struct StackFrames {
-    frames: Vec<HashMap<String, TokenValueType>>,
+    frames: Vec<HashMap<String, ValueType>>,
 }
 
 impl Default for StackFrames {
@@ -170,21 +186,31 @@ impl Default for StackFrames {
 
 impl StackFrames {
     pub fn new() -> Self {
-        Self::default()
+        let mut stack_frames = Self::default();
+        stack_frames.insert(
+            String::from("UNIX_EPOCH"),
+            ValueType::Int(
+                SystemTime::now()
+                    .duration_since(SystemTime::UNIX_EPOCH)
+                    .expect("UNIX_EPOCH error.")
+                    .as_secs() as i64,
+            ),
+        );
+        stack_frames
     }
 
-    pub fn get(&self, var_name: &String) -> Option<TokenValueType> {
+    pub fn get(&self, var_name: &String) -> Option<ValueType> {
         self.frames
             .iter()
             .rev()
             .find_map(|c| c.get(var_name).cloned())
     }
 
-    pub fn insert(&mut self, k: String, v: TokenValueType) {
+    pub fn insert(&mut self, k: String, v: ValueType) {
         self.frames.last_mut().unwrap().insert(k, v);
     }
 
-    pub fn modify(&mut self, k: &String, v: TokenValueType) -> Result<(), i32> {
+    pub fn modify(&mut self, k: &String, v: ValueType) -> Result<(), i32> {
         self.frames
             .iter_mut()
             .rev()
@@ -196,6 +222,8 @@ impl StackFrames {
     fn new_frames(&mut self) {
         self.frames.push(HashMap::new());
     }
+
+    fn new_frames_with(&mut self) {}
 
     fn del_frames(&mut self) {
         self.frames.pop();
