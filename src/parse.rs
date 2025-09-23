@@ -340,7 +340,16 @@ impl Expression {
                 // } else {
                 //     return Err(70);
                 // };
-                func.call(stack_frames, args)
+                let args = args
+                    .iter()
+                    .map(|x| x.reduce(stack_frames, &crate::interpret::STMT::None))
+                    .collect::<Result<Vec<_>, _>>()?;
+                match func {
+                    ValueType::Func { .. } => func.call(stack_frames, &args),
+                    ValueType::NativeFunc(f) => Ok(f(args)),
+                    _ => panic!("Shouldn't be a function"),
+                }
+                // func.call(stack_frames, args)
                 // Err(1)
                 // let func = stack_frames.get()
             }
@@ -369,9 +378,11 @@ impl Expression {
                     ValueType::Null => {}
                     ValueType::Identifier(_) => unreachable!(),
                     ValueType::Func { .. } => unreachable!(),
+                    ValueType::NativeFunc(..) => unreachable!(),
                 }
             }
             ValueType::Func { .. } => unreachable!(),
+            ValueType::NativeFunc(..) => unreachable!(),
         }
         Ok(())
     }

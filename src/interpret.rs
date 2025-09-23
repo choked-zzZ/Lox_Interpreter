@@ -11,11 +11,13 @@ pub fn interpret(file_contents: &str) -> i32 {
     }
 }
 
-fn clock() -> i64 {
-    SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .expect("UNIX_EPOCH error.")
-        .as_secs() as i64
+fn clock(_args: Vec<ValueType>) -> ValueType {
+    ValueType::Int(
+        SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .expect("UNIX_EPOCH error.")
+            .as_secs() as i64,
+    )
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -213,17 +215,7 @@ impl StackFrames {
         //             .as_secs() as i64,
         //     ),
         // );
-        stack_frames.insert(
-            String::from("clock"),
-            ValueType::Func {
-                param: vec![],
-                stmts: Statements {
-                    stmts: vec![ASTNode::Return {
-                        val: Expression::Atom(ValueType::Int(clock())),
-                    }],
-                },
-            },
-        );
+        stack_frames.insert(String::from("clock"), ValueType::NativeFunc(clock));
         stack_frames
     }
 

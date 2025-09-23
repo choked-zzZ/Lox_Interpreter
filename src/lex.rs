@@ -267,6 +267,7 @@ pub enum ValueType {
         param: Vec<ValueType>,
         stmts: Statements,
     },
+    NativeFunc(fn(Vec<ValueType>) -> ValueType),
     Nil,
     #[default]
     Null,
@@ -296,6 +297,7 @@ impl Display for ValueType {
             }
             ValueType::Nil => write!(f, "nil"),
             ValueType::Null => write!(f, "null"),
+            ValueType::NativeFunc(_) => write!(f, "<native fn>"),
         }
     }
 }
@@ -304,15 +306,11 @@ impl ValueType {
     pub(crate) fn call(
         &self,
         stack_frames: &mut StackFrames,
-        args: &[Expression],
+        args: &[ValueType],
     ) -> Result<ValueType, i32> {
         let ValueType::Func { param, stmts } = self else {
             return Err(70);
         };
-        let args = args
-            .iter()
-            .map(|x| x.reduce(stack_frames, &crate::interpret::STMT::None))
-            .collect::<Result<Vec<_>, _>>()?;
         stack_frames.new_frames_with(param, &args);
         stmts.exec(stack_frames)
         // Ok(ValueType::Nil)
