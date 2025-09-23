@@ -1,4 +1,2 @@
-fun world() {
-  print 54;
-}
-world();
+fun foo() {}
+print foo;
