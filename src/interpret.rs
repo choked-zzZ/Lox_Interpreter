@@ -38,7 +38,10 @@ enum ASTNode {
     },
     Fun {
         ident: Expression,
-        args: Vec<ASTNode>,
+        params: Vec<ASTNode>,
+    },
+    Return {
+        val: Expression,
     },
 }
 
@@ -123,7 +126,11 @@ impl ASTNode {
                 }
                 Ok(())
             }
-            ASTNode::Fun { ident, args } => todo!(),
+            ASTNode::Fun {
+                ident,
+                params: args,
+            } => todo!(),
+            ASTNode::Return { val } => Ok(()),
         }
     }
 
@@ -156,11 +163,14 @@ impl Statements {
         self.stmts.push(node);
     }
 
-    fn exec(&self, stack_frames: &mut StackFrames) -> Result<(), i32> {
+    pub fn exec(&self, stack_frames: &mut StackFrames) -> Result<ValueType, i32> {
         for node in self.stmts.iter() {
+            if let ASTNode::Return { val } = node {
+                return val.reduce(stack_frames, &STMT::None);
+            }
             node.exec(stack_frames)?;
         }
-        Ok(())
+        Ok(ValueType::Nil)
     }
 }
 
@@ -187,14 +197,30 @@ impl Default for StackFrames {
 impl StackFrames {
     pub fn new() -> Self {
         let mut stack_frames = Self::default();
+        // stack_frames.insert(
+        //     String::from("UNIX_EPOCH"),
+        //     ValueType::Int(
+        //         SystemTime::now()
+        //             .duration_since(SystemTime::UNIX_EPOCH)
+        //             .expect("UNIX_EPOCH error.")
+        //             .as_secs() as i64,
+        //     ),
+        // );
         stack_frames.insert(
-            String::from("UNIX_EPOCH"),
-            ValueType::Int(
-                SystemTime::now()
-                    .duration_since(SystemTime::UNIX_EPOCH)
-                    .expect("UNIX_EPOCH error.")
-                    .as_secs() as i64,
-            ),
+            String::from("clock"),
+            ValueType::Func {
+                param: vec![],
+                stmts: Statements {
+                    stmts: vec![ASTNode::Return {
+                        val: Expression::Atom(ValueType::Int(
+                            SystemTime::now()
+                                .duration_since(SystemTime::UNIX_EPOCH)
+                                .expect("UNIX_EPOCH error.")
+                                .as_secs() as i64,
+                        )),
+                    }],
+                },
+            },
         );
         stack_frames
     }
@@ -219,13 +245,28 @@ impl StackFrames {
             .ok_or(70)
     }
 
-    fn new_frames(&mut self) {
+    pub fn new_frames(&mut self) {
         self.frames.push(HashMap::new());
     }
 
-    fn new_frames_with(&mut self) {}
+    pub fn new_frames_with(&mut self, param: &[ValueType], args: &[ValueType]) {
+        self.new_frames();
+        assert_eq!(param.len(), args.len());
+        for (x, y) in param
+            .iter()
+            .map(|x| {
+                let ValueType::Identifier(s) = x else {
+                    panic!()
+                };
+                s
+            })
+            .zip(args.iter())
+        {
+            self.insert(x.clone(), y.clone());
+        }
+    }
 
-    fn del_frames(&mut self) {
+    pub fn del_frames(&mut self) {
         self.frames.pop();
     }
 }
@@ -243,13 +284,13 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
     let mut statements = Statements { stmts: Vec::new() };
     loop {
         let res = loop_stmt_parser(&mut tokens, &Token::Eof)?;
-        if let ASTNode::Expr(Expression::Atom(Token::Eof)) = res {
+        if let ASTNode::Expr(Expression::Atom(ValueType::Nil)) = res {
             break;
         }
         statements.push(res);
         // println!("{:?}", statements);
     }
-    // println!("{:#?}", statements);
+    // eprintln!("{:#?}", statements);
     statements.exec(&mut stack_frames)?;
     Ok(())
 }
@@ -263,7 +304,7 @@ fn loop_stmt_parser(
     if let Some(&tk) = (*tokens).peek() {
         token = tk;
     } else {
-        return Ok(ASTNode::Expr(Expression::Atom(Token::Eof)));
+        return Ok(ASTNode::Expr(Expression::default()));
     }
     // println!("{token}");
     if token == end_token {
@@ -354,7 +395,7 @@ fn loop_stmt_parser(
                             incr = loop_stmt_parser(tokens, &Token::RParen)?;
                         }
                     }
-                    if !matches!(cond, ASTNode::Expr(_)) {
+                    if !matches!(incr, ASTNode::Expr(_)) {
                         return Err(65);
                     }
                     // println!("{:?} {}", incr, tokens.peek().unwrap());
@@ -375,7 +416,8 @@ fn loop_stmt_parser(
         }
         TokenKind::Eof => {
             tokens.next();
-            return Ok(ASTNode::Expr(Expression::Atom(Token::Semicolon)));
+            // return Ok(ASTNode::Expr(Expression::Atom(Token::Semicolon)));
+            return Ok(ASTNode::Expr(Expression::default()));
         }
         TokenKind::Eol => {
             tokens.next();
@@ -409,5 +451,5 @@ fn loop_stmt_parser(
             }
         }
     }
-    Ok(ASTNode::Expr(Expression::Atom(Token::Semicolon)))
+    Ok(ASTNode::Expr(Expression::default()))
 }

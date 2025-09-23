@@ -4,7 +4,7 @@ use std::fs;
 pub mod eval;
 pub mod interpret;
 pub mod lex;
-pub mod object;
+// pub mod object;
 pub mod parse;
 use eval::*;
 use interpret::*;

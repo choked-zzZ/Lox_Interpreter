@@ -5,37 +5,39 @@ use std::{fmt::Display, iter::Peekable};
 #[derive(Debug, PartialEq, Clone)]
 pub enum Expression {
     Null,
-    Atom(Token),
+    Atom(ValueType),
     Operation(Token, Vec<Expression>),
-    // FunCall(Identifier, Func_V_Type),
-
-    FunCall {
-        ident: Token,
-        args: 
-    }
+    // FunCall(ident | prev_func_call, args)
+    FunCall(Box<Expression>, Vec<Expression>),
+    // FunCall {
+    //     ident: Token,
+    //     args:
+    // }
     Group(Box<Expression>),
 }
 
 impl Default for Expression {
     fn default() -> Self {
-        Self::Atom(Token::Eof)
+        // Self::Atom(Token::Eof)
+        Self::Atom(ValueType::Nil)
     }
 }
 
 impl Display for Expression {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Expression::Atom(token) => write!(f, "{}", token.parse_output()),
+            Expression::Atom(value) => write!(f, "{}", value),
             Expression::Operation(op, exprs) => match exprs.len() {
                 2 => write!(f, "({} {} {})", op.parse_output(), exprs[0], exprs[1]),
                 1 => write!(f, "({} {})", op.parse_output(), exprs[0]),
                 _ => unreachable!(),
             },
             Expression::Group(expr) => write!(f, "(group {})", expr),
-            Expression::FunCall(ident, value_type) => match value_type {
-                ValueType::Func { args, stmts } => write!(f, "{ident}({:?}) {stmts:?}", args),
-                _ => unreachable!(),
-            },
+            // Expression::FunCall(ident, value_type) => match value_type {
+            //     ValueType::Func { args, stmts } => write!(f, "{ident}({:?}) {stmts:?}", args),
+            //     _ => unreachable!(),
+            // },
+            Expression::FunCall(ident, args) => write!(f, "{}({:?})", *ident, args),
             Expression::Null => write!(f, ""),
         }
     }
@@ -44,13 +46,13 @@ impl Display for Expression {
 impl Expression {
     pub fn expr_bool_val(&self, stack_frames: &mut StackFrames, stmt: &STMT) -> Result<bool, i32> {
         match self {
-            Expression::Atom(token) => token.value_type().bool_val(stack_frames),
+            Expression::Atom(value_type) => value_type.bool_val(stack_frames),
             Expression::Operation(_, _) => self.reduce(stack_frames, stmt)?.bool_val(stack_frames),
             Expression::Group(expr) => expr
                 .as_ref()
                 .reduce(stack_frames, stmt)?
                 .bool_val(stack_frames),
-            Expression::FunCall(_vt) => todo!(),
+            Expression::FunCall(..) => todo!(),
             Expression::Null => unreachable!(),
         }
     }
@@ -58,24 +60,42 @@ impl Expression {
     pub fn reduce(&self, stack_frames: &mut StackFrames, stmt: &STMT) -> Result<ValueType, i32> {
         match self {
             // Expression::Atom(token) => Ok(token.value_type()),
-            Expression::Atom(token) => match token {
-                Token::Identifier(ref var_name) => {
+            Expression::Atom(value) => match value {
+                ValueType::Identifier(ref var_name) => {
                     if stmt == &STMT::Var {
                         if stack_frames.get(var_name).is_none() {
                             stack_frames.insert(var_name.clone(), ValueType::Nil);
                         }
-                        Ok(token.value_type())
-                    } else if let Some(tvt) = stack_frames.get(var_name) {
-                        match tvt {
-                            ValueType::Func { args, stmts } => {}
+                        Ok(value.clone())
+                    } else if let Some(val) = stack_frames.get(var_name) {
+                        match val {
+                            ValueType::Func { .. } => todo!(),
+                            _ => Ok(val),
                         }
-                        Ok(tvt.clone())
                     } else {
-                        Ok(token.value_type())
+                        Ok(value.clone())
                     }
                 }
-                _ => Ok(token.value_type()),
+                _ => Ok(value.clone()),
             },
+            // Expression::Atom(token) => match token {
+            //     Token::Identifier(ref var_name) => {
+            //         if stmt == &STMT::Var {
+            //             if stack_frames.get(var_name).is_none() {
+            //                 stack_frames.insert(var_name.clone(), ValueType::Nil);
+            //             }
+            //             Ok(token.value_type())
+            //         } else if let Some(tvt) = stack_frames.get(var_name) {
+            //             match tvt {
+            //                 ValueType::Func { args, stmts } => {}
+            //             }
+            //             Ok(tvt.clone())
+            //         } else {
+            //             Ok(token.value_type())
+            //         }
+            //     }
+            //     _ => Ok(token.value_type()),
+            // },
             Expression::Operation(op, exprs) => {
                 let mut exprs = exprs.iter();
                 match exprs.len() {
@@ -300,7 +320,30 @@ impl Expression {
             // so we can just return it directly.
             Expression::Group(expr) => expr.reduce(stack_frames, stmt),
             Expression::Null => Err(65),
-            Expression::FunCall(_, _) => {}
+            Expression::FunCall(ident, args) => {
+                // eprintln!("ident: {:?}", ident);
+                assert!(matches!(
+                    **ident,
+                    Expression::Atom(ValueType::Identifier(_)) | Expression::FunCall(_, _)
+                ));
+                let func = match **ident {
+                    // Expression::FunCall(ref fun, args) => (&ident).reduce(stack_frames, stmt)?,
+                    Expression::Atom(ValueType::Identifier(ref ident)) => {
+                        stack_frames.get(ident).unwrap()
+                    }
+                    _ => return Err(70),
+                };
+                // let func = if let Expression::FunCall(ref fun) = **ident {
+                //     fun.reduce(stack_frames, stmt)?
+                // } else if let Expression::Atom(ValueType::Identifier(ref ident)) = **ident {
+                //     stack_frames.get(ident).unwrap()
+                // } else {
+                //     return Err(70);
+                // };
+                func.call(stack_frames, args)
+                // Err(1)
+                // let func = stack_frames.get()
+            }
         }
     }
 
@@ -357,7 +400,7 @@ pub fn pratt_parse<'a>(
             unreachable!()
         }
         Some(token) => match token.kind() {
-            TokenKind::Atom => Expression::Atom(token.clone()),
+            TokenKind::Atom => Expression::Atom(token.value_type()),
             TokenKind::LParen => {
                 let lhs = Expression::Group(Box::new(pratt_parse(tokens, 0)?));
                 if let Some(token) = tokens.next() {
@@ -400,7 +443,7 @@ pub fn pratt_parse<'a>(
                 TokenKind::LParen => {
                     if matches!(
                         lhs,
-                        Expression::Atom(Token::Identifier(_)) | Expression::FunCall(_)
+                        Expression::Atom(ValueType::Identifier(_)) | Expression::FunCall(_, _)
                     ) {
                         tokens.next();
                         let mut args = Vec::new();
@@ -408,6 +451,9 @@ pub fn pratt_parse<'a>(
                             args.push(pratt_parse(tokens, 0)?);
                         }
                         // lhs = Expression::FunCall(ValueType::Func { ident: (), args: () } Box::new(lhs), args);
+                        assert_eq!(tokens.next(), Some(&Token::RParen));
+                        lhs = Expression::FunCall(Box::new(lhs), args);
+
                         continue;
                     } else {
                         break;

@@ -1,6 +1,9 @@
 use std::{fmt::Display, mem};
 
-use crate::interpret::{StackFrames, Statements};
+use crate::{
+    interpret::{StackFrames, Statements},
+    parse::Expression,
+};
 
 pub struct Lexer {
     pub tokens: Vec<Token>,
@@ -261,16 +264,60 @@ pub enum ValueType {
     String(String),
     Identifier(String),
     Func {
-        ident: String,
-        args: Vec<ValueType>,
-        // stmts: Statements,
+        param: Vec<ValueType>,
+        stmts: Statements,
     },
     Nil,
     #[default]
     Null,
 }
 
+impl Display for ValueType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ValueType::Int(i) => write!(f, "{i}.0"),
+            ValueType::Float(fl) => {
+                if *fl == fl.trunc() {
+                    write!(f, "{fl:.1}")
+                } else {
+                    write!(f, "{fl}")
+                }
+            }
+            ValueType::Bool(b) => write!(f, "{b}"),
+            ValueType::String(s) => write!(f, "{s}"),
+            ValueType::Identifier(ident) => write!(f, "{ident}"),
+            ValueType::Func { param: args, stmts } => {
+                let args_str = args
+                    .iter()
+                    .map(|arg| format!("{}", arg))
+                    .collect::<Vec<String>>()
+                    .join(", ");
+                write!(f, "({}) {:?}", args_str, stmts)
+            }
+            ValueType::Nil => write!(f, "nil"),
+            ValueType::Null => write!(f, "null"),
+        }
+    }
+}
+
 impl ValueType {
+    pub(crate) fn call(
+        &self,
+        stack_frames: &mut StackFrames,
+        args: &[Expression],
+    ) -> Result<ValueType, i32> {
+        let ValueType::Func { param, stmts } = self else {
+            return Err(70);
+        };
+        let args = args
+            .iter()
+            .map(|x| x.reduce(stack_frames, &crate::interpret::STMT::None))
+            .collect::<Result<Vec<_>, _>>()?;
+        stack_frames.new_frames_with(param, &args);
+        stmts.exec(stack_frames)
+        // Ok(ValueType::Nil)
+    }
+
     pub(crate) fn bool_val(&self, stack_frames: &StackFrames) -> Result<bool, i32> {
         match self {
             ValueType::Bool(false) | ValueType::Nil | ValueType::Null => Ok(false),
