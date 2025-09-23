@@ -1,5 +1,4 @@
-fun add(a, b) {
-  return a + b;
+fun world() {
+  print 54;
 }
-
-print add(5, 7);
+world();
