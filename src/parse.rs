@@ -313,7 +313,7 @@ impl Expression {
                             "Invalid number of expressions for operation: expected 1 or 2, got {}",
                             n
                         );
-                        Err(4) // Error code for wrong number of operands
+                        Err(70) // Error code for wrong number of operands
                     }
                 }
             }
@@ -395,7 +395,7 @@ impl Expression {
                     }
                     ValueType::Null => {}
                     ValueType::Identifier(_) => unreachable!(),
-                    ValueType::Func { .. } => println!("<fn {var_name}>"),
+                    ValueType::Func { .. } => unreachable!(),
                     ValueType::NativeFunc(..) => unreachable!(),
                 }
             }

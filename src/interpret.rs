@@ -60,7 +60,7 @@ impl ASTNode {
         match self {
             ASTNode::Expr(expr) => {
                 if let Expression::Null = *expr {
-                    return Err(70);
+                    return Ok(());
                 }
                 expr.reduce(stack_frames, &STMT::None)?;
                 Ok(())
