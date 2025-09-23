@@ -378,7 +378,7 @@ impl Expression {
                     }
                     ValueType::Null => {}
                     ValueType::Identifier(_) => unreachable!(),
-                    ValueType::Func { .. } => unreachable!(),
+                    ValueType::Func { .. } => println!("<fn {var_name}>"),
                     ValueType::NativeFunc(..) => unreachable!(),
                 }
             }
