@@ -2,7 +2,7 @@ use crate::interpret::*;
 use crate::lex::*;
 use std::{fmt::Display, iter::Peekable};
 
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, Clone)]
 pub enum Expression {
     Null,
     Atom(ValueType),
@@ -68,10 +68,11 @@ impl Expression {
                         }
                         Ok(value.clone())
                     } else if let Some(val) = stack_frames.get(var_name) {
-                        match val {
-                            ValueType::Func { .. } => todo!(),
-                            _ => Ok(val),
-                        }
+                        // match val {
+                        //     ValueType::Func { .. } => todo!(),
+                        //     _ => Ok(val),
+                        // }
+                        Ok(val)
                     } else {
                         Ok(value.clone())
                     }
@@ -460,6 +461,9 @@ pub fn pratt_parse<'a>(
                         let mut args = Vec::new();
                         while tokens.peek() != Some(&&Token::RParen) {
                             args.push(pratt_parse(tokens, 0)?);
+                            if let Some(&&Token::Comma) = tokens.peek() {
+                                tokens.next();
+                            }
                         }
                         // lhs = Expression::FunCall(ValueType::Func { ident: (), args: () } Box::new(lhs), args);
                         assert_eq!(tokens.next(), Some(&Token::RParen));

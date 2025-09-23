@@ -1,9 +1,6 @@
 use std::{fmt::Display, mem};
 
-use crate::{
-    interpret::{StackFrames, Statements},
-    parse::Expression,
-};
+use crate::interpret::{StackFrames, Statements};
 
 pub struct Lexer {
     pub tokens: Vec<Token>,
@@ -192,6 +189,8 @@ impl Token {
             | Token::ReservedWord(ReservedWord::Var)
             | Token::ReservedWord(ReservedWord::While)
             | Token::ReservedWord(ReservedWord::For)
+            | Token::ReservedWord(ReservedWord::Fun)
+            | Token::ReservedWord(ReservedWord::Return)
             | Token::ReservedWord(ReservedWord::If) => TokenKind::STMT,
             _ => TokenKind::Atom,
         }
@@ -228,7 +227,10 @@ impl Token {
                 }
             }
             Token::Identifier(s) => ValueType::Identifier(s.clone()),
-            _ => todo!("{self}"),
+            _ => {
+                eprintln!("{self}");
+                ValueType::Nil
+            }
         }
     }
 
@@ -256,7 +258,8 @@ impl Token {
     }
 }
 
-#[derive(Debug, Default, Clone, PartialEq)]
+#[allow(unpredictable_function_pointer_comparisons)]
+#[derive(Debug, Default, Clone)]
 pub enum ValueType {
     Int(i64),
     Float(f64),
@@ -264,7 +267,7 @@ pub enum ValueType {
     String(String),
     Identifier(String),
     Func {
-        param: Vec<ValueType>,
+        params: Vec<ValueType>,
         stmts: Statements,
     },
     NativeFunc(fn(Vec<ValueType>) -> ValueType),
@@ -287,7 +290,10 @@ impl Display for ValueType {
             ValueType::Bool(b) => write!(f, "{b}"),
             ValueType::String(s) => write!(f, "{s}"),
             ValueType::Identifier(ident) => write!(f, "{ident}"),
-            ValueType::Func { param: args, stmts } => {
+            ValueType::Func {
+                params: args,
+                stmts,
+            } => {
                 let args_str = args
                     .iter()
                     .map(|arg| format!("{}", arg))
@@ -308,10 +314,14 @@ impl ValueType {
         stack_frames: &mut StackFrames,
         args: &[ValueType],
     ) -> Result<ValueType, i32> {
-        let ValueType::Func { param, stmts } = self else {
+        let ValueType::Func {
+            params: param,
+            stmts,
+        } = self
+        else {
             return Err(70);
         };
-        stack_frames.new_frames_with(param, &args);
+        stack_frames.new_frames_with(param, args);
         stmts.exec(stack_frames)
         // Ok(ValueType::Nil)
     }

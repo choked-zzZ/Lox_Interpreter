@@ -20,8 +20,8 @@ fn clock(_args: Vec<ValueType>) -> ValueType {
     )
 }
 
-#[derive(Debug, PartialEq, Clone)]
-enum ASTNode {
+#[derive(Debug, Clone)]
+pub enum ASTNode {
     Expr(Expression),
     Block(Statements),
     Print {
@@ -46,8 +46,9 @@ enum ASTNode {
         repeat: Box<ASTNode>,
     },
     Fun {
-        ident: Expression,
-        params: Vec<ASTNode>,
+        ident: Token,
+        params: Vec<ValueType>,
+        stmts: Statements,
     },
     Return {
         val: Expression,
@@ -58,9 +59,10 @@ impl ASTNode {
     fn exec(&self, stack_frames: &mut StackFrames) -> Result<(), i32> {
         match self {
             ASTNode::Expr(expr) => {
-                if expr != &Expression::Null {
-                    expr.reduce(stack_frames, &STMT::None)?;
+                if let Expression::Null = *expr {
+                    return Err(70);
                 }
+                expr.reduce(stack_frames, &STMT::None)?;
                 Ok(())
             }
             ASTNode::Block(stmts) => {
@@ -137,28 +139,28 @@ impl ASTNode {
             }
             ASTNode::Fun {
                 ident,
-                params: args,
-            } => todo!(),
-            ASTNode::Return { val } => Ok(()),
+                params,
+                stmts,
+            } => {
+                let Token::Identifier(ident) = ident.clone() else {
+                    eprintln!("{ident:?} is not an identifier");
+                    return Err(70);
+                };
+                stack_frames.insert(
+                    ident,
+                    ValueType::Func {
+                        params: params.clone(),
+                        stmts: stmts.clone(),
+                    },
+                );
+                Ok(())
+            }
+            ASTNode::Return { val: _val } => Ok(()),
         }
     }
-
-    // fn call(&self, stack_frames: &mut StackFrames) -> Result<Self, i32> {
-    //     // Only the function can be called.
-    //     assert!(matches!(self, ASTNode::Fun { ident: _, args: _ }));
-    //     if let ASTNode::Fun { ident, args } = self {
-    //         if let Expression::FunCall(_, _) = ident {
-    //             ident.c
-    //         }
-    //         return Ok(ASTNode::Expr(Expression::Atom(Token::Identifier(
-    //             "UNIX_EPOCH".to_owned(),
-    //         ))));
-    //     }
-    //     Ok(ASTNode::Expr(Expression::Null))
-    // }
 }
 
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, Clone)]
 pub struct Statements {
     pub stmts: Vec<ASTNode>,
 }
@@ -312,7 +314,7 @@ fn loop_stmt_parser(
                 Token::ReservedWord(ReservedWord::Print) => {
                     // pratt_parse(tokens, 0.0)?.eval()?;
                     if let Ok(expr) = pratt_parse(tokens, 0) {
-                        if expr == Expression::Null {
+                        if let Expression::Null = expr {
                             return Err(65);
                         }
                         return Ok(ASTNode::Print {
@@ -404,6 +406,32 @@ fn loop_stmt_parser(
                         incr: Box::new(incr),
                         repeat: Box::new(loop_branch),
                     });
+                }
+                Token::ReservedWord(ReservedWord::Fun) => {
+                    let ident = tokens.next().unwrap().clone();
+                    assert!(matches!(ident, Token::Identifier(_)));
+                    let mut params = Vec::new();
+                    assert_eq!(Some(&Token::LParen), tokens.next());
+                    while tokens.peek().unwrap() != &&Token::RParen {
+                        params.push(tokens.next().unwrap().value_type());
+                        if let Some(&&Token::Comma) = tokens.peek() {
+                            tokens.next();
+                        }
+                    }
+                    assert_eq!(Some(&Token::RParen), tokens.next());
+                    let ASTNode::Block(stmts) = loop_stmt_parser(tokens, &Token::RBrace)? else {
+                        eprintln!("Function defined error: Function should be followed by a block of statements");
+                        return Err(65);
+                    };
+                    return Ok(ASTNode::Fun {
+                        ident,
+                        params,
+                        stmts,
+                    });
+                }
+                Token::ReservedWord(ReservedWord::Return) => {
+                    let expr = pratt_parse(tokens, 0)?;
+                    return Ok(ASTNode::Return { val: expr });
                 }
                 _ => todo!("unfinished feature"),
             }
