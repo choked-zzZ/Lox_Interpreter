@@ -409,13 +409,20 @@ fn loop_stmt_parser(
                 }
                 Token::ReservedWord(ReservedWord::Fun) => {
                     let ident = tokens.next().unwrap().clone();
-                    assert!(matches!(ident, Token::Identifier(_)));
+                    if !matches!(ident, Token::Identifier(_)) {
+                        return Err(65);
+                    }
                     let mut params = Vec::new();
-                    assert_eq!(Some(&Token::LParen), tokens.next());
+                    // assert_eq!(Some(&Token::LParen), tokens.next());
+                    if !matches!(tokens.next(), Some(&Token::LParen)) {
+                        return Err(65);
+                    }
                     while tokens.peek().unwrap() != &&Token::RParen {
                         params.push(tokens.next().unwrap().value_type());
                         if let Some(&&Token::Comma) = tokens.peek() {
                             tokens.next();
+                        } else if !matches!(tokens.peek(), Some(&&Token::RParen)) {
+                            return Err(65);
                         }
                     }
                     assert_eq!(Some(&Token::RParen), tokens.next());

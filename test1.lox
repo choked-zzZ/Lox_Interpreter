@@ -1,1 +1,2 @@
-print clock(;
+fun foo(a, b c, d, e, f, g) {print a;}
+
