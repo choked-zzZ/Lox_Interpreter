@@ -279,14 +279,14 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
     let mut stack_frames = StackFrames::new();
     let mut statements = Statements { stmts: Vec::new() };
     loop {
-        let res = loop_stmt_parser(&mut tokens, &Token::Eof)?;
-        if let ASTNode::Expr(Expression::Atom(ValueType::Nil)) = res {
+        if let Some(Token::Eof) = tokens.peek() {
             break;
         }
+        let res = loop_stmt_parser(&mut tokens, &Token::Eof)?;
         statements.push(res);
         // println!("{:?}", statements);
     }
-    // eprintln!("{:#?}", statements);
+    eprintln!("{:#?}", statements);
     statements.exec(&mut stack_frames)?;
     Ok(())
 }
