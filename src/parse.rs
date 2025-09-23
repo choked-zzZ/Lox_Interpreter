@@ -366,7 +366,8 @@ impl Expression {
                 ValueType::String(s) => println!("{s}"),
                 ValueType::Nil => {
                     eprintln!("Undefined variable \'{var_name}\'.");
-                    return Err(70);
+                    println!("nil");
+                    // return Err(70);
                 }
                 ValueType::Null => {}
                 ValueType::Identifier(_) => unreachable!(),
