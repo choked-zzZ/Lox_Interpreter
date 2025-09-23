@@ -11,6 +11,13 @@ pub fn interpret(file_contents: &str) -> i32 {
     }
 }
 
+fn clock() -> i64 {
+    SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .expect("UNIX_EPOCH error.")
+        .as_secs() as i64
+}
+
 #[derive(Debug, PartialEq, Clone)]
 enum ASTNode {
     Expr(Expression),
@@ -212,12 +219,7 @@ impl StackFrames {
                 param: vec![],
                 stmts: Statements {
                     stmts: vec![ASTNode::Return {
-                        val: Expression::Atom(ValueType::Int(
-                            SystemTime::now()
-                                .duration_since(SystemTime::UNIX_EPOCH)
-                                .expect("UNIX_EPOCH error.")
-                                .as_secs() as i64,
-                        )),
+                        val: Expression::Atom(ValueType::Int(clock())),
                     }],
                 },
             },
