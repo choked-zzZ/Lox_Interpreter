@@ -359,17 +359,20 @@ impl Expression {
 
     pub fn eval(&self, stack_frames: &mut StackFrames, stmt: &STMT) -> Result<(), i32> {
         if let Expression::Atom(ValueType::Identifier(var_name)) = self {
-            match stack_frames.get(var_name).unwrap_or(ValueType::Nil) {
+            match stack_frames.get(var_name).unwrap_or(ValueType::Null) {
                 ValueType::Int(int) => println!("{int}"),
                 ValueType::Float(float) => println!("{float}"),
                 ValueType::Bool(bool) => println!("{bool}"),
                 ValueType::String(s) => println!("{s}"),
                 ValueType::Nil => {
-                    eprintln!("Undefined variable \'{var_name}\'.");
+                    eprintln!("Uninitialized variable \'{var_name}\'.");
                     println!("nil");
                     // return Err(70);
                 }
-                ValueType::Null => {}
+                ValueType::Null => {
+                    eprintln!("Undefined variable \'{var_name}\'.");
+                    return Err(70);
+                }
                 ValueType::Identifier(_) => unreachable!(),
                 ValueType::Func { .. } => println!("<fn {var_name}>"),
                 ValueType::NativeFunc(..) => unreachable!(),
