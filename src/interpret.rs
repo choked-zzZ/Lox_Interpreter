@@ -286,7 +286,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         statements.push(res);
         // println!("{:?}", statements);
     }
-    eprintln!("{:#?}", statements);
+    // eprintln!("{:#?}", statements);
     statements.exec(&mut stack_frames)?;
     Ok(())
 }
