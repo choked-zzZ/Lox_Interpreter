@@ -468,8 +468,11 @@ pub fn pratt_parse<'a>(
                     // println!("{:?}", tokens.peek());
                     break;
                 }
-                TokenKind::Eof | TokenKind::LBrace | TokenKind::RBrace | TokenKind::STMT => break,
-                TokenKind::RParen => return Err(65),
+                TokenKind::Eof
+                | TokenKind::RParen
+                | TokenKind::LBrace
+                | TokenKind::RBrace
+                | TokenKind::STMT => break,
                 TokenKind::LParen => {
                     if matches!(
                         lhs,

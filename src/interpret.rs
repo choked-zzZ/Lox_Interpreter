@@ -276,6 +276,12 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         eprintln!("Unmatched \'}}\' at the end");
         return Err(65);
     }
+    if lexer.tokens.iter().filter(|x| x == &&Token::LParen).count()
+        != lexer.tokens.iter().filter(|x| x == &&Token::RParen).count()
+    {
+        eprintln!("Unmatched \')\' at the end");
+        return Err(65);
+    }
     let mut stack_frames = StackFrames::new();
     let mut statements = Statements { stmts: Vec::new() };
     loop {
@@ -284,9 +290,8 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         }
         let res = loop_stmt_parser(&mut tokens, &Token::Eof)?;
         statements.push(res);
-        // println!("{:?}", statements);
     }
-    // eprintln!("{:#?}", statements);
+    eprintln!("{:#?}", statements);
     statements.exec(&mut stack_frames)?;
     Ok(())
 }
@@ -410,11 +415,13 @@ fn loop_stmt_parser(
                 Token::ReservedWord(ReservedWord::Fun) => {
                     let ident = tokens.next().unwrap().clone();
                     if !matches!(ident, Token::Identifier(_)) {
+                        eprintln!("Not a identifier: {ident}");
                         return Err(65);
                     }
                     let mut params = Vec::new();
                     // assert_eq!(Some(&Token::LParen), tokens.next());
                     if !matches!(tokens.next(), Some(&Token::LParen)) {
+                        eprintln!("Function should start with Left Parenthesis");
                         return Err(65);
                     }
                     while tokens.peek().unwrap() != &&Token::RParen {
@@ -422,6 +429,10 @@ fn loop_stmt_parser(
                         if let Some(&&Token::Comma) = tokens.peek() {
                             tokens.next();
                         } else if !matches!(tokens.peek(), Some(&&Token::RParen)) {
+                            eprintln!(
+                                "Next token {} is not either Comma or Right Parenthesis",
+                                tokens.peek().unwrap()
+                            );
                             return Err(65);
                         }
                     }
