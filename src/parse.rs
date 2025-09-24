@@ -451,7 +451,7 @@ pub fn pratt_parse<'a>(
             TokenKind::Minus | TokenKind::Unary => {
                 Expression::Operation(token.clone(), vec![pratt_parse(tokens, u32::MAX)?])
             }
-            TokenKind::Eol | TokenKind::RParen => return Ok(Expression::Null),
+            TokenKind::Eol | TokenKind::RParen => return Ok(Expression::Atom(ValueType::Nil)),
             _ => {
                 eprintln!("Not support operation {token}");
                 return Err(1);

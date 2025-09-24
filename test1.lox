@@ -1,5 +1,10 @@
-fun f(n) {
-  if (n <= 2) {return n;}
-  return f(n - 1) * n;
+fun fib(n) {
+  if (n < 2) return n;
+  return fib(n - 2) + fib(n - 1);
 }
-print f(6);
+
+print fib(3);
+
+var start = clock();
+print fib(29) == 2178309;
+print (clock() - start); // 5 seconds
