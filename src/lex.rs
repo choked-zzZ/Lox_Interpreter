@@ -1,6 +1,6 @@
 use std::{fmt::Display, mem};
 
-use crate::interpret::{StackFrames, Statements};
+use crate::interpret::{NodeExec, StackFrames, Statements};
 
 pub struct Lexer {
     pub tokens: Vec<Token>,
@@ -322,7 +322,15 @@ impl ValueType {
             return Err(70);
         };
         stack_frames.new_frames_with(param, args);
-        stmts.exec(stack_frames)
+        let res = match stmts.exec(stack_frames) {
+            Ok(val) => Ok(val),
+            Err(e) => match e {
+                NodeExec::Return(val) => Ok(val),
+                NodeExec::Error(int) => Err(int),
+            },
+        };
+        stack_frames.del_frames();
+        res
         // Ok(ValueType::Nil)
     }
 

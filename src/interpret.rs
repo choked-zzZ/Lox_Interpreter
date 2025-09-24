@@ -55,26 +55,36 @@ pub enum ASTNode {
     },
 }
 
+pub enum NodeExec {
+    Return(ValueType),
+    Error(i32),
+}
+
+impl From<i32> for NodeExec {
+    fn from(value: i32) -> Self {
+        NodeExec::Error(value)
+    }
+}
+
 impl ASTNode {
-    fn exec(&self, stack_frames: &mut StackFrames) -> Result<(), i32> {
+    fn exec(&self, stack_frames: &mut StackFrames) -> Result<ValueType, NodeExec> {
         match self {
             ASTNode::Expr(expr) => {
                 if let Expression::Null = *expr {
-                    return Ok(());
+                    return Ok(ValueType::Nil);
                 }
-                expr.reduce(stack_frames, &STMT::None)?;
-                Ok(())
+                Ok(expr.reduce(stack_frames, &STMT::None)?)
             }
             ASTNode::Block(stmts) => {
                 stack_frames.new_frames();
-                stmts.exec(stack_frames)?;
+                let res = stmts.exec(stack_frames);
                 stack_frames.del_frames();
-                Ok(())
+                res
             }
             ASTNode::Print { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
                     expr.eval(stack_frames, &STMT::Print)?;
-                    Ok(())
+                    Ok(ValueType::Nil)
                     // if expr.eval(stack_frames, &STMT::Print).is_err() {
                     //     Err(70)
                     // } else {
@@ -87,7 +97,7 @@ impl ASTNode {
             ASTNode::Var { expr } => match expr.as_ref() {
                 ASTNode::Expr(expr) => {
                     expr.reduce(stack_frames, &STMT::Var)?;
-                    Ok(())
+                    Ok(ValueType::Nil)
                 }
                 _ => unreachable!(),
             },
@@ -104,7 +114,7 @@ impl ASTNode {
                         else_ast.exec(stack_frames)?;
                     }
                 }
-                Ok(())
+                Ok(ValueType::Nil)
             }
             ASTNode::While { cond, repeat } => {
                 if let ASTNode::Expr(expr) = cond.as_ref() {
@@ -112,7 +122,7 @@ impl ASTNode {
                         repeat.exec(stack_frames)?;
                     }
                 }
-                Ok(())
+                Ok(ValueType::Nil)
             }
             ASTNode::For {
                 init,
@@ -135,7 +145,7 @@ impl ASTNode {
                         incr.exec(stack_frames)?;
                     }
                 }
-                Ok(())
+                Ok(ValueType::Nil)
             }
             ASTNode::Fun {
                 ident,
@@ -144,7 +154,7 @@ impl ASTNode {
             } => {
                 let Token::Identifier(ident) = ident.clone() else {
                     eprintln!("{ident:?} is not an identifier");
-                    return Err(70);
+                    return Err(NodeExec::Error(70));
                 };
                 stack_frames.insert(
                     ident,
@@ -153,9 +163,11 @@ impl ASTNode {
                         stmts: stmts.clone(),
                     },
                 );
-                Ok(())
+                Ok(ValueType::Nil)
             }
-            ASTNode::Return { val: _val } => Ok(()),
+            ASTNode::Return { val } => {
+                Err(NodeExec::Return(val.reduce(stack_frames, &STMT::None)?))
+            }
         }
     }
 }
@@ -174,12 +186,25 @@ impl Statements {
         self.stmts.push(node);
     }
 
-    pub fn exec(&self, stack_frames: &mut StackFrames) -> Result<ValueType, i32> {
+    pub fn exec(&self, stack_frames: &mut StackFrames) -> Result<ValueType, NodeExec> {
         for node in self.stmts.iter() {
-            if let ASTNode::Return { val } = node {
-                return val.reduce(stack_frames, &STMT::None);
-            }
-            node.exec(stack_frames)?;
+            match node.exec(stack_frames) {
+                Ok(_) => continue,
+                Err(e) => match e {
+                    NodeExec::Error(int) => return Err(NodeExec::Error(int)),
+                    NodeExec::Return(val) => {
+                        return match node {
+                            ASTNode::Expr(Expression::FunCall(_, _)) => {
+                                println!();
+                                println!("get return {stack_frames:?}");
+                                println!();
+                                Ok(val)
+                            }
+                            _ => Err(NodeExec::Return(val)),
+                        };
+                    }
+                },
+            };
         }
         Ok(ValueType::Nil)
     }
@@ -291,9 +316,14 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         let res = loop_stmt_parser(&mut tokens, &Token::Eof)?;
         statements.push(res);
     }
-    eprintln!("{:#?}", statements);
-    statements.exec(&mut stack_frames)?;
-    Ok(())
+    // eprintln!("{:#?}", statements);
+    match statements.exec(&mut stack_frames) {
+        Ok(_) => Ok(()),
+        Err(e) => match e {
+            NodeExec::Error(int) => Err(int),
+            NodeExec::Return(_) => unreachable!(),
+        },
+    }
 }
 
 fn loop_stmt_parser(
