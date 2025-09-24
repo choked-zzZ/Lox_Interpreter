@@ -316,7 +316,7 @@ fn statement_parser(lexer: Lexer) -> Result<(), i32> {
         let res = loop_stmt_parser(&mut tokens, &Token::Eof)?;
         statements.push(res);
     }
-    // eprintln!("{:#?}", statements);
+    eprintln!("{:#?}", statements);
     match statements.exec(&mut stack_frames) {
         Ok(_) => Ok(()),
         Err(e) => match e {
@@ -348,10 +348,11 @@ fn loop_stmt_parser(
             match token {
                 Token::ReservedWord(ReservedWord::Print) => {
                     // pratt_parse(tokens, 0.0)?.eval()?;
+                    if matches!(tokens.peek(), Some(&&Token::Semicolon)) {
+                        eprintln!("Missing expression after the keyword \"print\"");
+                        return Err(65);
+                    }
                     if let Ok(expr) = pratt_parse(tokens, 0) {
-                        if let Expression::Null = expr {
-                            return Err(65);
-                        }
                         return Ok(ASTNode::Print {
                             expr: Box::new(ASTNode::Expr(expr)),
                         });
